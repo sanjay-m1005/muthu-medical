@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Eye, EyeOff, Lock, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
+import muruganImg from '../assets/murugan.jpg';
+import { loginWithPassword } from '../services/inventoryService';
+import './LoginPage.css';
+
+export default function LoginPage({ onLoginSuccess }) {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+
+    if (!password.trim()) {
+      setError('Please enter your password to continue.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await loginWithPassword(password);
+      if (res.ok) {
+        onLoginSuccess();
+      } else {
+        setError(res.error || 'Incorrect password. Please try again.');
+        setPassword('');
+      }
+    } catch {
+      setError('Unable to verify password right now. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="login-page">
+      {/* Ambient full-screen background using the exact uploaded Murugan image */}
+      <img
+        src={muruganImg}
+        alt=""
+        aria-hidden="true"
+        className="login-bg-ambient"
+      />
+      {/* Crisp full-height Murugan portrait background layer */}
+      <div className="login-bg-portrait-wrap" aria-hidden="true">
+        <img
+          src={muruganImg}
+          alt="Lord Murugan"
+          className="login-bg-portrait"
+        />
+      </div>
+      <div className="login-bg-overlay" aria-hidden="true" />
+
+      <main className="login-content">
+        <section className="login-card" aria-label="MUTHU MEDICAL Login">
+          <div className="login-brand">
+            <div className="login-avatar-ring">
+              <img src={muruganImg} alt="MUTHU MEDICAL Logo" className="login-avatar" />
+            </div>
+            <h1 className="login-title">MUTHU MEDICAL</h1>
+            <p className="login-subtitle">Medicine Inventory &amp; Product Finder</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="login-form" noValidate>
+            <div className="field">
+              <label htmlFor="shop-password">Shop Password</label>
+              <div className="password-input-wrap">
+                <Lock size={18} className="password-leading-icon" aria-hidden="true" />
+                <input
+                  id="shop-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="input password-input"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                  autoComplete="current-password"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="alert alert-error" role="alert">
+                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary login-submit-btn"
+              disabled={isSubmitting}
+            >
+              <LogIn size={18} />
+              <span>{isSubmitting ? 'Signing in...' : 'Login'}</span>
+            </button>
+          </form>
+
+          <div className="login-footer">
+            <ShieldCheck size={15} />
+            <span>Authorized shop staff access only</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

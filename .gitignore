@@ -1,0 +1,24 @@
+# Dependencies & Build Outputs
+node_modules/
+frontend/dist/
+backend/bin/
+backend/obj/
+
+# Local secrets & environment files (never commit!)
+.env
+.env.*
+!.env.example
+backend/appsettings.Production.json
+backend/appsettings.Local.json
+
+# Uploaded shop box photos (stored locally during dev; Cloudflare R2 in production)
+backend/wwwroot/uploads/boxes/*
+!backend/wwwroot/uploads/boxes/.gitkeep
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vs/
+*.user
+*.suo
+*.log

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="320" height="200" rx="18" fill="url(#bg)"/>
+  <circle cx="275" cy="34" r="56" fill="#ffffff" fill-opacity="0.22"/>
+  <circle cx="42" cy="176" r="48" fill="#ffffff" fill-opacity="0.16"/>
+  <g filter="url(#sh)">
+    
+    <rect x="92" y="48" width="84" height="108" rx="8" fill="#f59e0b"/>
+    <rect x="102" y="66" width="64" height="58" rx="6" fill="#ffffff"/>
+    <rect x="130" y="76" width="8" height="28" rx="2" fill="#059669"/>
+    <rect x="120" y="86" width="28" height="8" rx="2" fill="#059669"/>
+    <text x="134" y="118" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="14" fill="#0f766e">ORS</text>
+    <path d="M196 86 L244 86 L236 156 L204 156 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+    <path d="M201 114 L239 114 L235 152 L205 152 Z" fill="#38bdf8" opacity="0.75"/>
+  
+  </g>
+</svg>

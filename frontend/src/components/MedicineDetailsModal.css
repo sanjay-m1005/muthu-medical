@@ -1,0 +1,169 @@
+.details-modal-panel {
+  max-width: 920px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.details-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.details-modal-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.details-modal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0;
+}
+
+/* LEFT SIDE: Storage Box Photograph */
+.details-image-pane {
+  background: #f1f5f5;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--border);
+  min-height: 360px;
+}
+
+.details-image-frame {
+  width: 100%;
+  height: 320px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.details-box-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  transition: transform 0.3s ease;
+}
+
+.details-image-frame:hover .details-box-img {
+  transform: scale(1.06);
+}
+
+.details-image-caption {
+  margin-top: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* RIGHT SIDE: Individual Medicine Details */
+.details-info-pane {
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.details-medicine-name {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.details-box-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border: 1px solid #b3ded8;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.details-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.details-row {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+
+.details-row:last-child {
+  border-bottom: none;
+}
+
+.details-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.details-value {
+  color: var(--text);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.details-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+@media (max-width: 760px) {
+  .details-modal-body {
+    grid-template-columns: 1fr;
+  }
+
+  .details-image-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    min-height: 240px;
+    padding: 18px;
+  }
+
+  .details-image-frame {
+    height: 220px;
+  }
+
+  .details-info-pane {
+    padding: 20px 18px;
+  }
+
+  .details-row {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}

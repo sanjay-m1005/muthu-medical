@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Menu, Eye, KeyRound, LogOut, AlertCircle } from 'lucide-react';
+import LoginPage from './pages/LoginPage';
+import DashboardPage from './pages/DashboardPage';
+import SearchPage from './pages/SearchPage';
+import SelectedViewPage from './pages/SelectedViewPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AddStorageBoxPage from './pages/admin/AddStorageBoxPage';
+import EditStorageBoxPage from './pages/admin/EditStorageBoxPage';
+import DeleteStorageBoxPage from './pages/admin/DeleteStorageBoxPage';
+import ManageMedicinesPage from './pages/admin/ManageMedicinesPage';
+import ManageCategoriesPage from './pages/admin/ManageCategoriesPage';
+import Sidebar from './components/Sidebar';
+import ChangePasswordModal from './components/ChangePasswordModal';
+import MedicalChatbot from './components/MedicalChatbot';
+import muruganImg from './assets/murugan.jpg';
+import {
+  isLoggedIn,
+  isAdminAuthenticated,
+  logoutAll,
+  lockAdminSession,
+  fetchDashboardStats,
+  getSelectedIds,
+  saveSelectedIds,
+} from './services/inventoryService';
+import './styles/layout.css';
+
+const PAGE_LABELS = {
+  dashboard: 'Dashboard',
+  search: 'Medicine Search',
+  selected: 'Selected Products',
+  'admin-dashboard': 'Admin Dashboard',
+  'admin-add-box': 'Add Storage Box',
+  'admin-edit-box': 'Edit Storage Box',
+  'admin-delete-box': 'Delete Storage Box',
+  'admin-manage-medicines': 'Manage Medicines',
+  'admin-categories': 'Manage Categories',
+};
+
+export default function App() {
+  const [authenticated, setAuthenticated] = useState(() => isLoggedIn());
+  const [adminUnlocked, setAdminUnlocked] = useState(() => isAdminAuthenticated());
+  const [activePage, setActivePage] = useState('dashboard');
+  const [previousPage, setPreviousPage] = useState('search');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pwdModalMode, setPwdModalMode] = useState(null);
+  const [apiError, setApiError] = useState('');
+  const [stats, setStats] = useState({
+    totalMedicines: 0,
+    totalBoxes: 0,
+    totalCategories: 0,
+    categoriesWithCounts: [],
+  });
+  const [selectedIds, setSelectedIds] = useState(() => getSelectedIds());
+  const [searchSeed, setSearchSeed] = useState({ query: '', categoryId: '', stamp: 0 });
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const handleLogout = useCallback(() => {
+    logoutAll();
+    setAuthenticated(false);
+    setAdminUnlocked(false);
+    setActivePage('dashboard');
+    setSidebarOpen(false);
+    setApiError('');
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    if (!isLoggedIn()) return;
+    try {
+      setApiError('');
+      const freshStats = await fetchDashboardStats();
+      setStats(freshStats);
+      setSelectedIds(getSelectedIds());
+      setDataVersion((v) => v + 1);
+    } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+      } else {
+        setApiError(
+          err.message || 'Cannot connect to backend API. Ensure ASP.NET Core server is running on port 5296.'
+        );
+      }
+    }
+  }, [handleLogout]);
+
+  useEffect(() => {
+    if (authenticated) {
+      refreshData();
+    }
+  }, [authenticated, refreshData]);
+
+  function handleToggleSelect(medicineId) {
+    setSelectedIds((prev) => {
+      const next = prev.includes(medicineId)
+        ? prev.filter((id) => id !== medicineId)
+        : [...prev, medicineId];
+      saveSelectedIds(next);
+      return next;
+    });
+  }
+
+  function handleClearAllSelected() {
+    saveSelectedIds([]);
+    setSelectedIds([]);
+  }
+
+  function navigate(nextPage) {
+    if (nextPage === 'selected' && activePage !== 'selected') {
+      setPreviousPage(activePage);
+    }
+    setActivePage(nextPage);
+  }
+
+  function handleSearchFromDashboard(query) {
+    setSearchSeed({ query, categoryId: '', stamp: Date.now() });
+    navigate('search');
+  }
+
+  function handleCategoryFromDashboard(categoryId) {
+    setSearchSeed({ query: '', categoryId: String(categoryId), stamp: Date.now() });
+    navigate('search');
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginPage
+        onLoginSuccess={() => {
+          setAuthenticated(true);
+          setActivePage('dashboard');
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <Sidebar
+        activePage={activePage}
+        onNavigate={navigate}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        isAdminUnlocked={adminUnlocked}
+        onUnlockAdmin={() => setAdminUnlocked(true)}
+        onLockAdmin={() => {
+          lockAdminSession();
+          setAdminUnlocked(false);
+          if (activePage.startsWith('admin-')) setActivePage('dashboard');
+        }}
+        onOpenAdminPasswordChange={() => setPwdModalMode('admin')}
+      />
+
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      <div className="app-main">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon mobile-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
+            <div className="topbar-brand">
+              <img src={muruganImg} alt="MUTHU MEDICAL" className="topbar-logo" />
+              <div className="topbar-title-group">
+                <div className="topbar-title">MUTHU MEDICAL</div>
+                <div className="topbar-page-label">
+                  {PAGE_LABELS[activePage] || 'Dashboard'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm view-selected-btn"
+              onClick={() => navigate('selected')}
+              title="View selected products"
+            >
+              <Eye size={16} />
+              <span>View</span>
+              <span className="view-count-pill">{selectedIds.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setPwdModalMode('login')}
+              title="Change login password"
+            >
+              <KeyRound size={16} />
+              <span className="hide-sm">Password</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={handleLogout}
+              title="Logout"
+            >
+              <LogOut size={16} />
+              <span className="hide-sm">Logout</span>
+            </button>
+          </div>
+        </header>
+
+        <main
+          className={`app-content ${activePage === 'selected' ? 'app-content-wide' : ''}`}
+        >
+          {apiError && (
+            <div className="alert alert-error" style={{ marginBottom: 18 }}>
+              <AlertCircle size={18} style={{ flexShrink: 0 }} />
+              <span>{apiError}</span>
+            </div>
+          )}
+
+          {activePage === 'dashboard' && (
+            <DashboardPage
+              stats={stats}
+              onSearchSubmit={handleSearchFromDashboard}
+              onSelectCategory={handleCategoryFromDashboard}
+            />
+          )}
+
+          {activePage === 'search' && (
+            <SearchPage
+              key={searchSeed.stamp}
+              initialQuery={searchSeed.query}
+              initialCategoryId={searchSeed.categoryId}
+              dataVersion={dataVersion}
+              selectedIds={selectedIds}
+              onToggleSelect={handleToggleSelect}
+              onOpenViewPage={() => navigate('selected')}
+            />
+          )}
+
+          {activePage === 'selected' && (
+            <SelectedViewPage
+              selectedIds={selectedIds}
+              dataVersion={dataVersion}
+              onBack={() => navigate(previousPage || 'search')}
+              onRemoveOne={handleToggleSelect}
+              onClearAll={handleClearAllSelected}
+              onGoToSearch={() => navigate('search')}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-dashboard' && (
+            <AdminDashboardPage
+              stats={stats}
+              onNavigate={navigate}
+              onOpenAdminPasswordChange={() => setPwdModalMode('admin')}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-add-box' && (
+            <AddStorageBoxPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-edit-box' && (
+            <EditStorageBoxPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-delete-box' && (
+            <DeleteStorageBoxPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-manage-medicines' && (
+            <ManageMedicinesPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-categories' && (
+            <ManageCategoriesPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+        </main>
+      </div>
+
+      {pwdModalMode && (
+        <ChangePasswordModal
+          mode={pwdModalMode}
+          onClose={() => setPwdModalMode(null)}
+        />
+      )}
+
+      <MedicalChatbot />
+    </div>
+  );
+}
