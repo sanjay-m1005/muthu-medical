@@ -40,7 +40,7 @@ public class CategoriesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CategoryDto>> Create([FromBody] CreateCategoryRequest request)
     {
-        var name = request.CategoryName.Trim();
+        var name = request.CategoryName.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(name))
             return BadRequest(new { message = "Category name is required." });
 
@@ -70,7 +70,7 @@ public class CategoriesController : ControllerBase
         var cat = await _db.Categories.FindAsync(id);
         if (cat == null) return NotFound(new { message = "Category not found." });
 
-        var name = request.CategoryName.Trim();
+        var name = request.CategoryName.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(name))
             return BadRequest(new { message = "Category name is required." });
 

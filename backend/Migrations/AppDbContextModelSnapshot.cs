@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220190548_InitialCreate";
+    public override string LastMigrationId => "20261223185423_AddStorageBoxImageMetadata";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -134,8 +134,32 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
 
+                b.Property<long?>("CompressedFileSizeBytes")
+                    .HasColumnType("bigint");
+
                 b.Property<DateTime>("CreatedDate")
                     .HasColumnType("datetime2");
+
+                b.Property<string>("ImageFormat")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<int?>("ImageHeight")
+                    .HasColumnType("int");
+
+                b.Property<string>("ImageProvider")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("ImagePublicId")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<int?>("ImageWidth")
+                    .HasColumnType("int");
+
+                b.Property<long?>("OriginalFileSizeBytes")
+                    .HasColumnType("bigint");
 
                 b.Property<DateTime>("UpdatedDate")
                     .HasColumnType("datetime2");

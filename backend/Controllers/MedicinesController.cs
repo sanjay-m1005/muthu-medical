@@ -19,12 +19,135 @@ public class MedicinesController : ControllerBase
         _db = db;
     }
 
-    // GET /api/medicines/search?q=TELMA&categoryId=1&limit=100
+    // GET /api/medicines/suggest?q=DOL&categoryId=&limit=20
+    // Smart live recommendations: NEVER merges duplicate names across categories.
+    // Ranking: 0) MedicineName prefix match, 1) MedicineName partial match, 2) Combination/Brand match.
+    [HttpGet("suggest")]
+    public async Task<ActionResult<List<MedicineDto>>> Suggest(
+        [FromQuery] string? q,
+        [FromQuery] int? categoryId,
+        [FromQuery] int limit = 20)
+    {
+        var term = (q ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(term)) return Ok(new List<MedicineDto>());
+
+        var take = Math.Clamp(limit, 1, 50);
+        var query = _db.Medicines
+            .AsNoTracking()
+            .Include(m => m.StorageBox)
+            .Include(m => m.Category)
+            .AsQueryable();
+
+        if (categoryId.HasValue && categoryId.Value > 0)
+        {
+            query = query.Where(m => m.CategoryId == categoryId.Value);
+        }
+
+        // Case-insensitive SQL Server lookup across name, combination, and brand
+        query = query.Where(m =>
+            m.MedicineName.Contains(term) ||
+            m.Combination.Contains(term) ||
+            m.BrandName.Contains(term));
+
+        var matches = await query
+            .OrderBy(m => m.MedicineName.StartsWith(term)
+                ? 0
+                : m.MedicineName.Contains(term)
+                    ? 1
+                    : 2)
+            .ThenBy(m => m.MedicineName)
+            .ThenBy(m => m.Category.CategoryName)
+            .Take(take)
+            .Select(m => new MedicineDto(
+                m.MedicineId,
+                m.MedicineName,
+                m.BoxId,
+                m.StorageBox.BoxName,
+                m.StorageBox.BoxImagePath,
+                m.CategoryId,
+                m.Category.CategoryName,
+                m.BrandName,
+                m.Combination,
+                m.Purpose,
+                m.Quantity,
+                m.CreatedDate,
+                m.UpdatedDate
+            ))
+            .ToListAsync();
+
+        return Ok(matches);
+    }
+
+    // GET /api/medicines/suggest-combinations?q=PARA&limit=20
+    // Returns ONLY distinct matching combination strings from SQL Server (never medicine names).
+    [HttpGet("suggest-combinations")]
+    public async Task<ActionResult<List<string>>> SuggestCombinations(
+        [FromQuery] string? q,
+        [FromQuery] int limit = 20)
+    {
+        var term = (q ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(term)) return Ok(new List<string>());
+
+        var take = Math.Clamp(limit, 1, 50);
+        var values = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.Combination != "" && m.Combination.Contains(term))
+            .Select(m => m.Combination)
+            .Distinct()
+            .ToListAsync();
+
+        var ranked = values
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .OrderBy(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(v => v)
+            .Take(take)
+            .ToList();
+
+        return Ok(ranked);
+    }
+
+    // GET /api/medicines/suggest-purposes?q=FEV&limit=20
+    // Returns ONLY distinct matching purpose strings from SQL Server (never medicine names).
+    [HttpGet("suggest-purposes")]
+    public async Task<ActionResult<List<string>>> SuggestPurposes(
+        [FromQuery] string? q,
+        [FromQuery] int limit = 20)
+    {
+        var term = (q ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(term)) return Ok(new List<string>());
+
+        var take = Math.Clamp(limit, 1, 50);
+        var values = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.Purpose != "" && m.Purpose.Contains(term))
+            .Select(m => m.Purpose)
+            .Distinct()
+            .ToListAsync();
+
+        var ranked = values
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .OrderBy(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(v => v)
+            .Take(take)
+            .ToList();
+
+        return Ok(ranked);
+    }
+
+    // GET /api/medicines/search?q=TELMA&name=&combination=&purpose=&categoryId=1&limit=150
+    // Supports 3 independent search modes (name, combination, purpose) plus general q fallback.
     [HttpGet("search")]
     public async Task<ActionResult<List<MedicineDto>>> Search(
         [FromQuery] string? q,
+        [FromQuery] string? name,
+        [FromQuery] string? combination,
+        [FromQuery] string? purpose,
         [FromQuery] int? categoryId,
-        [FromQuery] int limit = 100)
+        [FromQuery] int limit = 150)
     {
         var take = Math.Clamp(limit, 1, 500);
         var query = _db.Medicines
@@ -38,9 +161,24 @@ public class MedicinesController : ControllerBase
             query = query.Where(m => m.CategoryId == categoryId.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(q))
+        if (!string.IsNullOrWhiteSpace(name))
         {
-            var term = q.Trim();
+            var term = name.Trim().ToUpperInvariant();
+            query = query.Where(m => m.MedicineName.Contains(term));
+        }
+        else if (!string.IsNullOrWhiteSpace(combination))
+        {
+            var term = combination.Trim().ToUpperInvariant();
+            query = query.Where(m => m.Combination.Contains(term));
+        }
+        else if (!string.IsNullOrWhiteSpace(purpose))
+        {
+            var term = purpose.Trim().ToUpperInvariant();
+            query = query.Where(m => m.Purpose.Contains(term));
+        }
+        else if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim().ToUpperInvariant();
             query = query.Where(m =>
                 m.MedicineName.Contains(term) ||
                 m.Combination.Contains(term) ||
@@ -129,10 +267,10 @@ public class MedicinesController : ControllerBase
             MedicineName = input.MedicineName.Trim().ToUpperInvariant(),
             BoxId = boxId,
             CategoryId = input.CategoryId,
-            BrandName = (input.BrandName ?? string.Empty).Trim(),
-            Combination = (input.Combination ?? string.Empty).Trim(),
-            Purpose = (input.Purpose ?? string.Empty).Trim(),
-            Quantity = (input.Quantity ?? string.Empty).Trim(),
+            BrandName = (input.BrandName ?? string.Empty).Trim().ToUpperInvariant(),
+            Combination = (input.Combination ?? string.Empty).Trim().ToUpperInvariant(),
+            Purpose = (input.Purpose ?? string.Empty).Trim().ToUpperInvariant(),
+            Quantity = (input.Quantity ?? string.Empty).Trim().ToUpperInvariant(),
             CreatedDate = now,
             UpdatedDate = now,
         };
@@ -164,10 +302,10 @@ public class MedicinesController : ControllerBase
         med.MedicineName = req.MedicineName.Trim().ToUpperInvariant();
         med.BoxId = req.BoxId;
         med.CategoryId = req.CategoryId;
-        med.BrandName = (req.BrandName ?? string.Empty).Trim();
-        med.Combination = (req.Combination ?? string.Empty).Trim();
-        med.Purpose = (req.Purpose ?? string.Empty).Trim();
-        med.Quantity = (req.Quantity ?? string.Empty).Trim();
+        med.BrandName = (req.BrandName ?? string.Empty).Trim().ToUpperInvariant();
+        med.Combination = (req.Combination ?? string.Empty).Trim().ToUpperInvariant();
+        med.Purpose = (req.Purpose ?? string.Empty).Trim().ToUpperInvariant();
+        med.Quantity = (req.Quantity ?? string.Empty).Trim().ToUpperInvariant();
         med.UpdatedDate = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();

@@ -28,6 +28,24 @@ public class StorageBoxesController : ControllerBase
         _images = images;
     }
 
+    // GET /api/storage-boxes/storage-status — Admin-only live check for Cloudinary connection (never exposes secrets)
+    [Authorize(Roles = "Admin")]
+    [HttpGet("storage-status")]
+    public async Task<ActionResult<StorageConnectionStatus>> GetStorageStatus(CancellationToken ct)
+    {
+        var status = await _images.CheckConnectionAsync(ct);
+        return status.Connected ? Ok(status) : StatusCode(503, status);
+    }
+
+    // GET /api/storage-boxes/cloud-usage — Admin-only live Cloudinary storage usage (never exposes secrets)
+    [Authorize(Roles = "Admin")]
+    [HttpGet("cloud-usage")]
+    public async Task<ActionResult<CloudUsageSummary>> GetCloudUsage(CancellationToken ct)
+    {
+        var usage = await _images.GetCloudUsageAsync(ct);
+        return Ok(usage);
+    }
+
     // GET /api/storage-boxes?q=DOLO
     [HttpGet]
     public async Task<ActionResult<List<StorageBoxSummaryDto>>> GetBoxes([FromQuery] string? q)
@@ -48,7 +66,14 @@ public class StorageBoxesController : ControllerBase
                 b.BoxImagePath,
                 b.Medicines.Count,
                 b.CreatedDate,
-                b.UpdatedDate
+                b.UpdatedDate,
+                b.ImagePublicId,
+                b.ImageProvider,
+                b.ImageFormat,
+                b.ImageWidth,
+                b.ImageHeight,
+                b.OriginalFileSizeBytes,
+                b.CompressedFileSizeBytes
             ))
             .ToListAsync();
 
@@ -92,19 +117,28 @@ public class StorageBoxesController : ControllerBase
             box.BoxImagePath,
             box.CreatedDate,
             box.UpdatedDate,
-            meds
+            meds,
+            box.ImagePublicId,
+            box.ImageProvider,
+            box.ImageFormat,
+            box.ImageWidth,
+            box.ImageHeight,
+            box.OriginalFileSizeBytes,
+            box.CompressedFileSizeBytes
         ));
     }
 
     // POST /api/storage-boxes (multipart/form-data: boxName + image + medicinesJson)
-    // Saves ONE StorageBox + ONE photo + ALL medicine entries atomically.
+    // Saves ONE StorageBox + ONE photo + ALL medicine entries atomically (retry-safe for Azure SQL).
     [Authorize(Roles = "Admin")]
     [HttpPost]
     [RequestSizeLimit(12 * 1024 * 1024)]
     public async Task<ActionResult<StorageBoxDetailDto>> CreateBoxWithMedicines(
         [FromForm] string boxName,
         [FromForm] IFormFile image,
-        [FromForm] string medicinesJson)
+        [FromForm] string medicinesJson,
+        [FromForm] long? originalFileSizeBytes,
+        CancellationToken ct)
     {
         var trimmedName = (boxName ?? string.Empty).Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(trimmedName))
@@ -126,48 +160,214 @@ public class StorageBoxesController : ControllerBase
         if (entries.Any(e => string.IsNullOrWhiteSpace(e.MedicineName)))
             return BadRequest(new { message = "Every medicine entry must have a Medicine / Table Name." });
 
-        var imagePath = await _images.SaveBoxImageAsync(image);
-        var now = DateTime.UtcNow;
+        // Validate every referenced CategoryId exists before uploading image
+        var requestedCatIds = entries.Select(e => e.CategoryId).Distinct().ToList();
+        var existingCatIds = await _db.Categories
+            .Where(c => requestedCatIds.Contains(c.CategoryId))
+            .Select(c => c.CategoryId)
+            .ToListAsync(ct);
 
-        await using var tx = await _db.Database.BeginTransactionAsync();
+        if (existingCatIds.Count != requestedCatIds.Count)
+            return BadRequest(new { message = "One or more selected categories do not exist." });
+
+        StoredImageResult storedImage;
         try
         {
-            var box = new StorageBox
+            storedImage = await _images.SaveBoxImageWithMetadataAsync(image, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+
+        var now = DateTime.UtcNow;
+        var strategy = _db.Database.CreateExecutionStrategy();
+        int createdBoxId = 0;
+
+        try
+        {
+            await strategy.ExecuteAsync(async () =>
             {
-                BoxName = trimmedName,
-                BoxImagePath = imagePath,
-                CreatedDate = now,
-                UpdatedDate = now,
-            };
+                await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-            _db.StorageBoxes.Add(box);
-            await _db.SaveChangesAsync();
+                var box = new StorageBox
+                {
+                    BoxName = trimmedName,
+                    BoxImagePath = storedImage.Url,
+                    ImagePublicId = storedImage.PublicId,
+                    ImageProvider = _images.ActiveProvider,
+                    ImageFormat = storedImage.Format,
+                    ImageWidth = storedImage.Width,
+                    ImageHeight = storedImage.Height,
+                    OriginalFileSizeBytes = originalFileSizeBytes is > 0 ? originalFileSizeBytes : image.Length,
+                    CompressedFileSizeBytes = storedImage.Bytes ?? image.Length,
+                    CreatedDate = now,
+                    UpdatedDate = now,
+                };
 
-            var medEntities = entries.Select(e => new Medicine
-            {
-                MedicineName = e.MedicineName.Trim().ToUpperInvariant(),
-                BoxId = box.BoxId,
-                CategoryId = e.CategoryId,
-                BrandName = (e.BrandName ?? string.Empty).Trim(),
-                Combination = (e.Combination ?? string.Empty).Trim(),
-                Purpose = (e.Purpose ?? string.Empty).Trim(),
-                Quantity = (e.Quantity ?? string.Empty).Trim(),
-                CreatedDate = now,
-                UpdatedDate = now,
-            }).ToList();
+                _db.StorageBoxes.Add(box);
+                await _db.SaveChangesAsync(ct);
 
-            _db.Medicines.AddRange(medEntities);
-            await _db.SaveChangesAsync();
-            await tx.CommitAsync();
+                var medEntities = entries.Select(e => new Medicine
+                {
+                    MedicineName = e.MedicineName.Trim().ToUpperInvariant(),
+                    BoxId = box.BoxId,
+                    CategoryId = e.CategoryId,
+                    BrandName = (e.BrandName ?? string.Empty).Trim().ToUpperInvariant(),
+                    Combination = (e.Combination ?? string.Empty).Trim().ToUpperInvariant(),
+                    Purpose = (e.Purpose ?? string.Empty).Trim().ToUpperInvariant(),
+                    Quantity = (e.Quantity ?? string.Empty).Trim().ToUpperInvariant(),
+                    CreatedDate = now,
+                    UpdatedDate = now,
+                }).ToList();
 
-            return await GetBoxDetail(box.BoxId);
+                _db.Medicines.AddRange(medEntities);
+                await _db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+
+                createdBoxId = box.BoxId;
+            });
+
+            return await GetBoxDetail(createdBoxId);
         }
         catch
         {
-            await tx.RollbackAsync();
-            _images.TryDeleteBoxImageIfLocal(imagePath);
+            await _images.TryDeleteBoxImageAsync(storedImage.Url, storedImage.PublicId, ct);
             throw;
         }
+    }
+
+    // POST /api/storage-boxes/bulk-image — Admin-only bulk image upload for 1,000+ boxes
+    // Prevents duplicates by BoxName:
+    //   - duplicatePolicy="skip" (default): returns 409 Conflict without touching existing box or medicines
+    //   - duplicatePolicy="replace": updates ONLY the box photo/metadata, keeping all existing medicines intact
+    [Authorize(Roles = "Admin")]
+    [HttpPost("bulk-image")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> BulkUploadBoxImage(
+        [FromForm] string boxName,
+        [FromForm] IFormFile image,
+        [FromForm] long? originalFileSizeBytes,
+        [FromForm] string? duplicatePolicy,
+        CancellationToken ct)
+    {
+        var trimmedName = (boxName ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(trimmedName))
+            return BadRequest(new { message = "Storage Box Name is required." });
+
+        if (trimmedName.Length > 150)
+            trimmedName = trimmedName[..150];
+
+        var policy = (duplicatePolicy ?? "skip").Trim().ToLowerInvariant();
+        var existing = await _db.StorageBoxes
+            .Include(b => b.Medicines)
+            .FirstOrDefaultAsync(b => b.BoxName.ToUpper() == trimmedName, ct);
+
+        if (existing != null && policy != "replace")
+        {
+            return Conflict(new
+            {
+                status = "skipped",
+                message = $"Box '{trimmedName}' already exists ({existing.Medicines.Count} medicines kept safe).",
+                box = new StorageBoxSummaryDto(
+                    existing.BoxId, existing.BoxName, existing.BoxImagePath, existing.Medicines.Count,
+                    existing.CreatedDate, existing.UpdatedDate, existing.ImagePublicId, existing.ImageProvider,
+                    existing.ImageFormat, existing.ImageWidth, existing.ImageHeight,
+                    existing.OriginalFileSizeBytes, existing.CompressedFileSizeBytes)
+            });
+        }
+
+        StoredImageResult storedImage;
+        try
+        {
+            storedImage = await _images.SaveBoxImageWithMetadataAsync(image, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+
+        var now = DateTime.UtcNow;
+
+        if (existing != null)
+        {
+            var oldImagePath = existing.BoxImagePath;
+            var oldPublicId = existing.ImagePublicId;
+
+            existing.BoxImagePath = storedImage.Url;
+            existing.ImagePublicId = storedImage.PublicId;
+            existing.ImageProvider = _images.ActiveProvider;
+            existing.ImageFormat = storedImage.Format;
+            existing.ImageWidth = storedImage.Width;
+            existing.ImageHeight = storedImage.Height;
+            existing.OriginalFileSizeBytes = originalFileSizeBytes is > 0 ? originalFileSizeBytes : image.Length;
+            existing.CompressedFileSizeBytes = storedImage.Bytes ?? image.Length;
+            existing.UpdatedDate = now;
+
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch
+            {
+                await _images.TryDeleteBoxImageAsync(storedImage.Url, storedImage.PublicId, ct);
+                throw;
+            }
+
+            if (!string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                var stillUsed = await _db.StorageBoxes.AnyAsync(b => b.BoxImagePath == oldImagePath, ct);
+                if (!stillUsed) await _images.TryDeleteBoxImageAsync(oldImagePath, oldPublicId, ct);
+            }
+
+            return Ok(new
+            {
+                status = "updated",
+                message = $"Updated photo for '{existing.BoxName}' ({existing.Medicines.Count} existing medicines preserved).",
+                box = new StorageBoxSummaryDto(
+                    existing.BoxId, existing.BoxName, existing.BoxImagePath, existing.Medicines.Count,
+                    existing.CreatedDate, existing.UpdatedDate, existing.ImagePublicId, existing.ImageProvider,
+                    existing.ImageFormat, existing.ImageWidth, existing.ImageHeight,
+                    existing.OriginalFileSizeBytes, existing.CompressedFileSizeBytes)
+            });
+        }
+
+        var newBox = new StorageBox
+        {
+            BoxName = trimmedName,
+            BoxImagePath = storedImage.Url,
+            ImagePublicId = storedImage.PublicId,
+            ImageProvider = _images.ActiveProvider,
+            ImageFormat = storedImage.Format,
+            ImageWidth = storedImage.Width,
+            ImageHeight = storedImage.Height,
+            OriginalFileSizeBytes = originalFileSizeBytes is > 0 ? originalFileSizeBytes : image.Length,
+            CompressedFileSizeBytes = storedImage.Bytes ?? image.Length,
+            CreatedDate = now,
+            UpdatedDate = now,
+        };
+
+        try
+        {
+            _db.StorageBoxes.Add(newBox);
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            await _images.TryDeleteBoxImageAsync(storedImage.Url, storedImage.PublicId, ct);
+            throw;
+        }
+
+        return Ok(new
+        {
+            status = "created",
+            message = $"Uploaded '{newBox.BoxName}' to {_images.ActiveProvider}.",
+            box = new StorageBoxSummaryDto(
+                newBox.BoxId, newBox.BoxName, newBox.BoxImagePath, 0,
+                newBox.CreatedDate, newBox.UpdatedDate, newBox.ImagePublicId, newBox.ImageProvider,
+                newBox.ImageFormat, newBox.ImageWidth, newBox.ImageHeight,
+                newBox.OriginalFileSizeBytes, newBox.CompressedFileSizeBytes)
+        });
     }
 
     // PUT /api/storage-boxes/{boxId} (rename and/or replace single box photo for all its medicines)
@@ -177,9 +377,11 @@ public class StorageBoxesController : ControllerBase
     public async Task<ActionResult<StorageBoxSummaryDto>> UpdateBox(
         int boxId,
         [FromForm] string boxName,
-        [FromForm] IFormFile? image)
+        [FromForm] IFormFile? image,
+        [FromForm] long? originalFileSizeBytes,
+        CancellationToken ct)
     {
-        var box = await _db.StorageBoxes.Include(b => b.Medicines).FirstOrDefaultAsync(b => b.BoxId == boxId);
+        var box = await _db.StorageBoxes.Include(b => b.Medicines).FirstOrDefaultAsync(b => b.BoxId == boxId, ct);
         if (box == null) return NotFound(new { message = "Storage box not found." });
 
         var trimmedName = (boxName ?? string.Empty).Trim().ToUpperInvariant();
@@ -187,21 +389,50 @@ public class StorageBoxesController : ControllerBase
             return BadRequest(new { message = "Storage Box Name cannot be empty." });
 
         string? oldImagePath = null;
+        string? oldPublicId = null;
+        StoredImageResult? newImage = null;
+
         if (image != null && image.Length > 0)
         {
             oldImagePath = box.BoxImagePath;
-            box.BoxImagePath = await _images.SaveBoxImageAsync(image);
+            oldPublicId = box.ImagePublicId;
+            try
+            {
+                newImage = await _images.SaveBoxImageWithMetadataAsync(image, ct);
+                box.BoxImagePath = newImage.Url;
+                box.ImagePublicId = newImage.PublicId;
+                box.ImageProvider = _images.ActiveProvider;
+                box.ImageFormat = newImage.Format;
+                box.ImageWidth = newImage.Width;
+                box.ImageHeight = newImage.Height;
+                box.OriginalFileSizeBytes = originalFileSizeBytes is > 0 ? originalFileSizeBytes : image.Length;
+                box.CompressedFileSizeBytes = newImage.Bytes ?? image.Length;
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         box.BoxName = trimmedName;
         box.UpdatedDate = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
 
-        // Remove old local image ONLY if no other storage box references it
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            if (newImage != null)
+                await _images.TryDeleteBoxImageAsync(newImage.Url, newImage.PublicId, ct);
+            throw;
+        }
+
+        // Remove old image ONLY if no other storage box references it
         if (!string.IsNullOrWhiteSpace(oldImagePath))
         {
-            var stillUsed = await _db.StorageBoxes.AnyAsync(b => b.BoxImagePath == oldImagePath);
-            if (!stillUsed) _images.TryDeleteBoxImageIfLocal(oldImagePath);
+            var stillUsed = await _db.StorageBoxes.AnyAsync(b => b.BoxImagePath == oldImagePath, ct);
+            if (!stillUsed) await _images.TryDeleteBoxImageAsync(oldImagePath, oldPublicId, ct);
         }
 
         return Ok(new StorageBoxSummaryDto(
@@ -210,26 +441,34 @@ public class StorageBoxesController : ControllerBase
             box.BoxImagePath,
             box.Medicines.Count,
             box.CreatedDate,
-            box.UpdatedDate
+            box.UpdatedDate,
+            box.ImagePublicId,
+            box.ImageProvider,
+            box.ImageFormat,
+            box.ImageWidth,
+            box.ImageHeight,
+            box.OriginalFileSizeBytes,
+            box.CompressedFileSizeBytes
         ));
     }
 
     // DELETE /api/storage-boxes/{boxId}
     [Authorize(Roles = "Admin")]
     [HttpDelete("{boxId:int}")]
-    public async Task<IActionResult> DeleteBox(int boxId)
+    public async Task<IActionResult> DeleteBox(int boxId, CancellationToken ct)
     {
-        var box = await _db.StorageBoxes.Include(b => b.Medicines).FirstOrDefaultAsync(b => b.BoxId == boxId);
+        var box = await _db.StorageBoxes.Include(b => b.Medicines).FirstOrDefaultAsync(b => b.BoxId == boxId, ct);
         if (box == null) return NotFound(new { message = "Storage box not found." });
 
         var imagePath = box.BoxImagePath;
+        var publicId = box.ImagePublicId;
         var medCount = box.Medicines.Count;
 
         _db.StorageBoxes.Remove(box);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(ct);
 
-        var stillUsed = await _db.StorageBoxes.AnyAsync(b => b.BoxImagePath == imagePath);
-        if (!stillUsed) _images.TryDeleteBoxImageIfLocal(imagePath);
+        var stillUsed = await _db.StorageBoxes.AnyAsync(b => b.BoxImagePath == imagePath, ct);
+        if (!stillUsed) await _images.TryDeleteBoxImageAsync(imagePath, publicId, ct);
 
         return Ok(new { message = $"Deleted '{box.BoxName}' and {medCount} medicine(s).", deletedMedicines = medCount });
     }

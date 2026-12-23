@@ -72,6 +72,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 <input
                   id="shop-password"
                   type={showPassword ? 'text' : 'password'}
+                  data-no-uppercase="true"
                   className="input password-input"
                   placeholder="Enter password"
                   value={password}

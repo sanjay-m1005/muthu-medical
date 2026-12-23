@@ -113,6 +113,7 @@ export default function ChangePasswordModal({ mode = 'login', onClose }) {
             <input
               id="cp-current"
               type={showAll ? 'text' : 'password'}
+              data-no-uppercase="true"
               className="input"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -126,6 +127,7 @@ export default function ChangePasswordModal({ mode = 'login', onClose }) {
             <input
               id="cp-new"
               type={showAll ? 'text' : 'password'}
+              data-no-uppercase="true"
               className="input"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -138,6 +140,7 @@ export default function ChangePasswordModal({ mode = 'login', onClose }) {
             <input
               id="cp-confirm"
               type={showAll ? 'text' : 'password'}
+              data-no-uppercase="true"
               className="input"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

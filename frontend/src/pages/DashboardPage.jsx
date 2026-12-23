@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search, Package, Pill, Tags } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
+import { getCategoryStyle } from '../utils/categoryColors';
 import './DashboardPage.css';
 
 export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory }) {
@@ -35,7 +36,13 @@ export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory 
               className="hero-search-input"
               placeholder="Search medicine, composition, or brand..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => onSearchSubmit(query.trim().toUpperCase())}
+              onClick={() => onSearchSubmit(query.trim().toUpperCase())}
+              onChange={(e) => {
+                const next = e.target.value.toUpperCase();
+                setQuery(next);
+                onSearchSubmit(next.trim());
+              }}
             />
           </div>
           <button type="submit" className="hero-search-btn">
@@ -87,30 +94,45 @@ export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory 
         </div>
 
         <div className="category-grid">
-          {stats.categoriesWithCounts.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className="category-card"
-              onClick={() => onSelectCategory(cat.id)}
-            >
-              <div className="category-img-wrap">
-                <img
-                  src={cat.imagePath}
-                  alt={cat.name}
-                  className="category-img"
-                  loading="lazy"
-                />
-              </div>
-              <div className="category-meta">
-                <span className="category-name">{cat.name}</span>
-                <span className="category-count-badge">{cat.count}</span>
-              </div>
-              <span className="category-sub">
-                {cat.count === 1 ? '1 item' : `${cat.count} items`}
-              </span>
-            </button>
-          ))}
+          {stats.categoriesWithCounts.map((cat) => {
+            const catStyle = getCategoryStyle(cat.name);
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className="category-card"
+                style={{
+                  background: catStyle.bg,
+                  borderColor: catStyle.border,
+                }}
+                onClick={() => onSelectCategory(cat.id)}
+              >
+                <div className="category-img-wrap">
+                  <img
+                    src={cat.imagePath}
+                    alt={cat.name}
+                    className="category-img"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="category-meta">
+                  <span className="category-name">{cat.name}</span>
+                  <span
+                    className="category-count-badge"
+                    style={{
+                      background: catStyle.badgeBg,
+                      color: catStyle.badgeText,
+                    }}
+                  >
+                    {cat.count}
+                  </span>
+                </div>
+                <span className="category-sub">
+                  {cat.count === 1 ? '1 item' : `${cat.count} items`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

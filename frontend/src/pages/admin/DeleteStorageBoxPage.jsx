@@ -5,6 +5,7 @@ import {
   deleteStorageBox,
   fetchStorageBoxDetail,
   fetchStorageBoxes,
+  resolveImageUrl,
 } from '../../services/inventoryService';
 import './admin.css';
 
@@ -89,7 +90,7 @@ export default function DeleteStorageBoxPage({ dataVersion, onDataChanged }) {
             style={{ paddingLeft: 42 }}
             placeholder="Search storage box name..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
           />
         </div>
       </div>
@@ -111,7 +112,7 @@ export default function DeleteStorageBoxPage({ dataVersion, onDataChanged }) {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                   <img
-                    src={box.boxImagePath}
+                    src={resolveImageUrl(box.boxImagePath)}
                     alt={box.boxName}
                     style={{
                       width: 84,

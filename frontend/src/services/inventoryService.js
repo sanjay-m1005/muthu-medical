@@ -7,7 +7,24 @@ const TOKEN_KEYS = {
   selected: 'mm_selected_ids_v2',
 };
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+/**
+ * Resolves box/category image URLs safely across local dev and separate cloud domains:
+ *  - Full HTTPS URLs (Cloudflare R2, CDN) and blob/data previews -> untouched
+ *  - Backend-served /uploads/... paths -> prefixed with VITE_API_URL in production
+ *  - Frontend public assets (/categories/..., /sample-boxes/...) -> untouched
+ */
+export function resolveImageUrl(path) {
+  if (!path) return '';
+  if (/^(https?:)?\/\//i.test(path) || path.startsWith('blob:') || path.startsWith('data:')) {
+    return path;
+  }
+  if (path.startsWith('/uploads/') && API_BASE) {
+    return `${API_BASE}${path}`;
+  }
+  return path;
+}
 
 function getToken(preferAdmin = false) {
   if (preferAdmin) {
@@ -152,7 +169,7 @@ export async function addCategory(categoryName) {
       '/api/categories',
       {
         method: 'POST',
-        body: JSON.stringify({ categoryName }),
+        body: JSON.stringify({ categoryName: categoryName.trim().toUpperCase() }),
       },
       { useAdminToken: true }
     );
@@ -168,7 +185,7 @@ export async function updateCategory(categoryId, categoryName) {
       `/api/categories/${categoryId}`,
       {
         method: 'PUT',
-        body: JSON.stringify({ categoryName }),
+        body: JSON.stringify({ categoryName: categoryName.trim().toUpperCase() }),
       },
       { useAdminToken: true }
     );
@@ -202,21 +219,33 @@ export async function fetchStorageBoxDetail(boxId) {
   return apiFetch(`/api/storage-boxes/${boxId}`);
 }
 
-export async function addStorageBoxWithMedicines({ boxName, imageFile, medicines }) {
+export async function fetchCloudUsage() {
+  return apiFetch('/api/storage-boxes/cloud-usage', {}, { useAdminToken: true });
+}
+
+export async function addStorageBoxWithMedicines({
+  boxName,
+  imageFile,
+  originalFileSizeBytes = null,
+  medicines,
+}) {
   try {
     const formData = new FormData();
-    formData.append('boxName', boxName.trim());
+    formData.append('boxName', boxName.trim().toUpperCase());
     formData.append('image', imageFile);
+    if (Number.isFinite(originalFileSizeBytes) && originalFileSizeBytes > 0) {
+      formData.append('originalFileSizeBytes', String(Math.round(originalFileSizeBytes)));
+    }
     formData.append(
       'medicinesJson',
       JSON.stringify(
         medicines.map((m) => ({
-          medicineName: m.medicineName.trim(),
+          medicineName: m.medicineName.trim().toUpperCase(),
           categoryId: Number(m.categoryId),
-          brandName: (m.brandName || '').trim(),
-          combination: (m.combination || '').trim(),
-          purpose: (m.purpose || '').trim(),
-          quantity: (m.quantity || '').trim(),
+          brandName: (m.brandName || '').trim().toUpperCase(),
+          combination: (m.combination || '').trim().toUpperCase(),
+          purpose: (m.purpose || '').trim().toUpperCase(),
+          quantity: (m.quantity || '').trim().toUpperCase(),
         }))
       )
     );
@@ -232,12 +261,18 @@ export async function addStorageBoxWithMedicines({ boxName, imageFile, medicines
   }
 }
 
-export async function updateStorageBox(boxId, { boxName, imageFile }) {
+export async function updateStorageBox(
+  boxId,
+  { boxName, imageFile, originalFileSizeBytes = null }
+) {
   try {
     const formData = new FormData();
-    formData.append('boxName', boxName.trim());
+    formData.append('boxName', boxName.trim().toUpperCase());
     if (imageFile) {
       formData.append('image', imageFile);
+      if (Number.isFinite(originalFileSizeBytes) && originalFileSizeBytes > 0) {
+        formData.append('originalFileSizeBytes', String(Math.round(originalFileSizeBytes)));
+      }
     }
     const updated = await apiFetch(
       `/api/storage-boxes/${boxId}`,
@@ -263,13 +298,80 @@ export async function deleteStorageBox(boxId) {
   }
 }
 
+export async function uploadBulkBoxImage({
+  boxName,
+  imageFile,
+  originalFileSizeBytes = null,
+  duplicatePolicy = 'skip',
+  signal = undefined,
+}) {
+  try {
+    const formData = new FormData();
+    formData.append('boxName', boxName.trim().toUpperCase());
+    formData.append('image', imageFile);
+    formData.append('duplicatePolicy', duplicatePolicy);
+    if (Number.isFinite(originalFileSizeBytes) && originalFileSizeBytes > 0) {
+      formData.append('originalFileSizeBytes', String(Math.round(originalFileSizeBytes)));
+    }
+
+    const res = await apiFetch(
+      '/api/storage-boxes/bulk-image',
+      { method: 'POST', body: formData, signal },
+      { useAdminToken: true }
+    );
+    return { ok: true, status: res.status || 'created', message: res.message, box: res.box };
+  } catch (err) {
+    if (err.status === 409) {
+      return { ok: false, skipped: true, status: 'skipped', error: err.message };
+    }
+    return { ok: false, skipped: false, status: 'failed', error: err.message || 'Upload failed.' };
+  }
+}
+
 /* ---------------- MEDICINES ---------------- */
-export async function searchMedicines(query = '', categoryId = '', limit = 150) {
+export async function searchMedicines(query = '', categoryId = '', limit = 150, filters = {}) {
   const params = new URLSearchParams();
-  if (query.trim()) params.set('q', query.trim());
+  const name = (filters.name || '').trim().toUpperCase();
+  const combination = (filters.combination || '').trim().toUpperCase();
+  const purpose = (filters.purpose || '').trim().toUpperCase();
+  const general = (query || '').trim().toUpperCase();
+
+  if (name) params.set('name', name);
+  else if (combination) params.set('combination', combination);
+  else if (purpose) params.set('purpose', purpose);
+  else if (general) params.set('q', general);
+
   if (categoryId) params.set('categoryId', String(categoryId));
   params.set('limit', String(limit));
   return apiFetch(`/api/medicines/search?${params.toString()}`);
+}
+
+export async function fetchMedicineSuggestions(query = '', categoryId = '', limit = 20) {
+  const q = (query || '').trim().toUpperCase();
+  if (!q) return [];
+  const params = new URLSearchParams();
+  params.set('q', q);
+  if (categoryId) params.set('categoryId', String(categoryId));
+  params.set('limit', String(limit));
+  return apiFetch(`/api/medicines/suggest?${params.toString()}`);
+}
+
+export async function fetchCombinationSuggestions(query = '', limit = 20) {
+  const q = (query || '').trim().toUpperCase();
+  if (!q) return [];
+  const params = new URLSearchParams();
+  params.set('q', q);
+  params.set('limit', String(limit));
+  return apiFetch(`/api/medicines/suggest-combinations?${params.toString()}`);
+}
+
+export async function fetchPurposeSuggestions(query = '', limit = 20) {
+  const q = (query || '').trim().toUpperCase();
+  if (!q) return [];
+  const params = new URLSearchParams();
+  params.set('q', q);
+  params.set('limit', String(limit));
+  return apiFetch(`/api/medicines/suggest-purposes?${params.toString()}`);
 }
 
 export async function fetchMedicinesByIds(ids = []) {
@@ -286,12 +388,12 @@ export async function addMedicineToBox(boxId, entry) {
       {
         method: 'POST',
         body: JSON.stringify({
-          medicineName: entry.medicineName.trim(),
+          medicineName: entry.medicineName.trim().toUpperCase(),
           categoryId: Number(entry.categoryId),
-          brandName: (entry.brandName || '').trim(),
-          combination: (entry.combination || '').trim(),
-          purpose: (entry.purpose || '').trim(),
-          quantity: (entry.quantity || '').trim(),
+          brandName: (entry.brandName || '').trim().toUpperCase(),
+          combination: (entry.combination || '').trim().toUpperCase(),
+          purpose: (entry.purpose || '').trim().toUpperCase(),
+          quantity: (entry.quantity || '').trim().toUpperCase(),
         }),
       },
       { useAdminToken: true }
@@ -309,13 +411,13 @@ export async function updateMedicine(medicineId, updates) {
       {
         method: 'PUT',
         body: JSON.stringify({
-          medicineName: updates.medicineName.trim(),
+          medicineName: updates.medicineName.trim().toUpperCase(),
           boxId: Number(updates.boxId),
           categoryId: Number(updates.categoryId),
-          brandName: (updates.brandName || '').trim(),
-          combination: (updates.combination || '').trim(),
-          purpose: (updates.purpose || '').trim(),
-          quantity: (updates.quantity || '').trim(),
+          brandName: (updates.brandName || '').trim().toUpperCase(),
+          combination: (updates.combination || '').trim().toUpperCase(),
+          purpose: (updates.purpose || '').trim().toUpperCase(),
+          quantity: (updates.quantity || '').trim().toUpperCase(),
         }),
       },
       { useAdminToken: true }

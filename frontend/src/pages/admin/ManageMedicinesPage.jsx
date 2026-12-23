@@ -115,7 +115,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
             style={{ paddingLeft: 42 }}
             placeholder="Search by medicine, box name, composition, or brand..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQuery(e.target.value.toUpperCase())}
           />
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                   <input
                     className="input"
                     value={editing.medicineName}
-                    onChange={(e) => setEditing({ ...editing, medicineName: e.target.value })}
+                    onChange={(e) => setEditing({ ...editing, medicineName: e.target.value.toUpperCase() })}
                   />
                 </div>
                 <div className="field">
@@ -236,7 +236,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                   <input
                     className="input"
                     value={editing.brandName || ''}
-                    onChange={(e) => setEditing({ ...editing, brandName: e.target.value })}
+                    onChange={(e) => setEditing({ ...editing, brandName: e.target.value.toUpperCase() })}
                   />
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                   <input
                     className="input"
                     value={editing.combination || ''}
-                    onChange={(e) => setEditing({ ...editing, combination: e.target.value })}
+                    onChange={(e) => setEditing({ ...editing, combination: e.target.value.toUpperCase() })}
                   />
                 </div>
                 <div className="field">
@@ -255,7 +255,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                   <input
                     className="input"
                     value={editing.quantity || ''}
-                    onChange={(e) => setEditing({ ...editing, quantity: e.target.value })}
+                    onChange={(e) => setEditing({ ...editing, quantity: e.target.value.toUpperCase() })}
                   />
                 </div>
               </div>
@@ -265,7 +265,7 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                 <input
                   className="input"
                   value={editing.purpose || ''}
-                  onChange={(e) => setEditing({ ...editing, purpose: e.target.value })}
+                  onChange={(e) => setEditing({ ...editing, purpose: e.target.value.toUpperCase() })}
                 />
               </div>
 

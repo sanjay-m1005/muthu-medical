@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, X, Send, Bot, Loader2 } from 'lucide-react';
-import { queryAssistant } from '../services/inventoryService';
+import { queryAssistant, resolveImageUrl } from '../services/inventoryService';
+import BoxImagePreviewModal from './BoxImagePreviewModal';
 import './MedicalChatbot.css';
 
 const WELCOME_MSG = {
@@ -15,6 +16,7 @@ export default function MedicalChatbot() {
   const [messages, setMessages] = useState([WELCOME_MSG]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [previewItem, setPreviewItem] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -38,7 +40,12 @@ export default function MedicalChatbot() {
       const result = await queryAssistant(trimmed);
       setMessages((prev) => [
         ...prev,
-        { id: `b-${Date.now()}`, role: 'bot', text: result.reply },
+        {
+          id: `b-${Date.now()}`,
+          role: 'bot',
+          text: result.reply,
+          matches: Array.isArray(result.matches) ? result.matches : [],
+        },
       ]);
     } catch (err) {
       setMessages((prev) => [
@@ -87,8 +94,36 @@ export default function MedicalChatbot() {
 
           <div className="chatbot-messages">
             {messages.map((m) => (
-              <div key={m.id} className={`chat-bubble ${m.role}`}>
-                {m.text}
+              <div key={m.id} className={`chat-msg-group ${m.role}`}>
+                <div className={`chat-bubble ${m.role}`}>
+                  {m.text}
+                </div>
+                {m.role === 'bot' && m.matches?.length > 0 && (
+                  <div className="chat-matches-grid">
+                    {m.matches.slice(0, 4).map((item) => {
+                      const imgUrl = resolveImageUrl(item.boxImagePath);
+                      if (!imgUrl) return null;
+                      return (
+                        <button
+                          key={item.medicineId}
+                          type="button"
+                          className="chat-match-card"
+                          onClick={() => setPreviewItem(item)}
+                          title={`Click to enlarge ${item.boxName}`}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`${item.boxName} storage box`}
+                            className="chat-match-img"
+                            loading="lazy"
+                          />
+                          <span className="chat-match-name">{item.medicineName}</span>
+                          <span className="chat-match-box">BOX: {item.boxName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ))}
             {loading && (
@@ -107,7 +142,7 @@ export default function MedicalChatbot() {
               style={{ height: 40, fontSize: '0.88rem' }}
               placeholder="Ask e.g. Where is TELMA?"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => setInput(e.target.value.toUpperCase())}
               onKeyDown={handleKeyDown}
               disabled={loading}
             />
@@ -139,6 +174,11 @@ export default function MedicalChatbot() {
         {open ? <X size={20} /> : <MessageCircle size={20} />}
         <span>{open ? 'Close' : 'Assistant'}</span>
       </button>
+
+      <BoxImagePreviewModal
+        item={previewItem}
+        onClose={() => setPreviewItem(null)}
+      />
     </>
   );
 }

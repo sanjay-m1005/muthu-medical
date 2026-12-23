@@ -10,6 +10,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 RUN mkdir -p /app/wwwroot/uploads/boxes
 COPY --from=build /app/publish .
-ENV ASPNETCORE_URLS=http://+:8080
+# Honors dynamic PORT env var injected by Render/Railway/Cloud Run; defaults to 8080
+ENV ASPNETCORE_ENVIRONMENT=Production
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "MuthuMedical.Api.dll"]
+CMD ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} exec dotnet MuthuMedical.Api.dll"]

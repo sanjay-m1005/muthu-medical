@@ -20,10 +20,10 @@
   --border: #dce5e4;
   --border-strong: #c2d1cf;
 
-  /* Text */
-  --text: #132a27;             /* High-contrast dark slate-teal */
-  --text-secondary: #4a615e;
-  --text-muted: #6f8582;
+  /* Text — high-contrast for comfortable laptop readability */
+  --text: #0f2421;
+  --text-secondary: #354b48;
+  --text-muted: #526966;
 
   /* Semantic Status */
   --success: #059669;
@@ -70,6 +70,8 @@ body,
   padding: 0;
   min-height: 100%;
   font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.45;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -91,7 +93,26 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b817e;
+  opacity: 1;
+}
+
+/* Automatic visual uppercase for text fields (passwords & emails stay untouched) */
+input[type='text']:not([data-no-uppercase]),
+input:not([type]):not([data-no-uppercase]),
+textarea:not([data-no-uppercase]) {
+  text-transform: uppercase;
+}
+
+input[type='text']:not([data-no-uppercase])::placeholder,
+input:not([type]):not([data-no-uppercase])::placeholder,
+textarea:not([data-no-uppercase])::placeholder {
+  text-transform: none;
 }
 
 button {
@@ -196,9 +217,9 @@ img {
 }
 
 .field label {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .input,
@@ -238,10 +259,10 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: var(--radius-full);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 700;
   background: var(--primary-light);
   color: var(--primary-dark);
 }

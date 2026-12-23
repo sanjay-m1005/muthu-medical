@@ -1,13 +1,18 @@
+import { useCallback, useEffect, useState } from 'react';
 import {
   Package,
   Pill,
   Tags,
   PackagePlus,
+  UploadCloud,
   PackageCheck,
   Trash2,
   TableProperties,
   KeyRound,
+  Cloud,
+  RefreshCw,
 } from 'lucide-react';
+import { fetchCloudUsage } from '../../services/inventoryService';
 import './admin.css';
 
 export default function AdminDashboardPage({
@@ -15,12 +20,36 @@ export default function AdminDashboardPage({
   onNavigate,
   onOpenAdminPasswordChange,
 }) {
+  const [cloudUsage, setCloudUsage] = useState(null);
+  const [loadingUsage, setLoadingUsage] = useState(false);
+
+  const loadUsage = useCallback(async () => {
+    setLoadingUsage(true);
+    try {
+      const data = await fetchCloudUsage();
+      setCloudUsage(data);
+    } catch {
+      setCloudUsage({ available: false, message: 'Could not load Cloudinary storage right now.' });
+    } finally {
+      setLoadingUsage(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUsage();
+  }, [loadUsage]);
   const actions = [
     {
       key: 'admin-add-box',
       title: 'Add Storage Box',
       desc: 'Upload 1 box photo and add multiple medicines using + Next Table.',
       icon: PackagePlus,
+    },
+    {
+      key: 'admin-bulk-upload',
+      title: 'Bulk Image Upload',
+      desc: 'Upload 1,000+ storage box photos in batches with auto-compression & retry.',
+      icon: UploadCloud,
     },
     {
       key: 'admin-edit-box',
@@ -96,6 +125,36 @@ export default function AdminDashboardPage({
             <div className="stat-label">Categories</div>
           </div>
         </div>
+      </div>
+
+      <div className="card" style={{ padding: 16, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="stat-icon blue" style={{ width: 42, height: 42 }}>
+            <Cloud size={21} />
+          </div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
+              Cloudinary Storage ({cloudUsage?.plan || 'Free'})
+            </div>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              {loadingUsage && !cloudUsage
+                ? 'Checking live cloud storage...'
+                : cloudUsage?.available
+                  ? `${cloudUsage.storageUsedMB.toFixed(2)} MB used • Bandwidth: ${cloudUsage.bandwidthUsedMB.toFixed(2)} MB • Credits: ${cloudUsage.creditsUsed} / ${cloudUsage.creditsLimit} • Objects: ${cloudUsage.storedObjectsCount}`
+                  : cloudUsage?.message || 'Cloud usage unavailable.'}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={loadingUsage}
+          onClick={loadUsage}
+        >
+          <RefreshCw size={14} className={loadingUsage ? 'spin' : ''} />
+          <span>{loadingUsage ? 'Refreshing...' : 'Refresh'}</span>
+        </button>
       </div>
 
       <div className="admin-actions-grid">

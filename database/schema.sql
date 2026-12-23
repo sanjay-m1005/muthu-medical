@@ -150,3 +150,72 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [CompressedFileSizeBytes] bigint NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [ImageFormat] nvarchar(20) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [ImageHeight] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [ImageProvider] nvarchar(30) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [ImagePublicId] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [ImageWidth] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    ALTER TABLE [StorageBoxes] ADD [OriginalFileSizeBytes] bigint NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261223185423_AddStorageBoxImageMetadata'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261223185423_AddStorageBoxImageMetadata', N'11.0.1');
+END;
+
+COMMIT;
+GO
+

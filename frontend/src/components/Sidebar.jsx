@@ -8,6 +8,7 @@ import {
   ChevronRight,
   LayoutDashboard,
   PackagePlus,
+  UploadCloud,
   PackageCheck,
   Trash2,
   TableProperties,
@@ -25,6 +26,7 @@ import './Sidebar.css';
 const ADMIN_ITEMS = [
   { key: 'admin-dashboard', label: 'Admin Dashboard', icon: LayoutDashboard },
   { key: 'admin-add-box', label: 'Add Storage Box', icon: PackagePlus },
+  { key: 'admin-bulk-upload', label: 'Bulk Image Upload', icon: UploadCloud },
   { key: 'admin-edit-box', label: 'Edit Storage Box', icon: PackageCheck },
   { key: 'admin-delete-box', label: 'Delete Storage Box', icon: Trash2 },
   { key: 'admin-manage-medicines', label: 'Manage Medicines', icon: TableProperties },
@@ -159,6 +161,7 @@ export default function Sidebar({
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <input
                 type={showPwd ? 'text' : 'password'}
+                data-no-uppercase="true"
                 className="input"
                 style={{ padding: '8px 34px 8px 10px', fontSize: '0.88rem' }}
                 placeholder="Enter admin password"

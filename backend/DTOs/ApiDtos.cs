@@ -50,7 +50,14 @@ public record StorageBoxSummaryDto(
     string BoxImagePath,
     int MedicineCount,
     DateTime CreatedDate,
-    DateTime UpdatedDate
+    DateTime UpdatedDate,
+    string? ImagePublicId = null,
+    string? ImageProvider = null,
+    string? ImageFormat = null,
+    int? ImageWidth = null,
+    int? ImageHeight = null,
+    long? OriginalFileSizeBytes = null,
+    long? CompressedFileSizeBytes = null
 );
 
 public record StorageBoxDetailDto(
@@ -59,7 +66,14 @@ public record StorageBoxDetailDto(
     string BoxImagePath,
     DateTime CreatedDate,
     DateTime UpdatedDate,
-    List<MedicineDto> Medicines
+    List<MedicineDto> Medicines,
+    string? ImagePublicId = null,
+    string? ImageProvider = null,
+    string? ImageFormat = null,
+    int? ImageWidth = null,
+    int? ImageHeight = null,
+    long? OriginalFileSizeBytes = null,
+    long? CompressedFileSizeBytes = null
 );
 
 public record MedicineEntryInput(

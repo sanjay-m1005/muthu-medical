@@ -12,6 +12,7 @@ import {
   addStorageBoxWithMedicines,
   fetchCategories,
 } from '../../services/inventoryService';
+import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
 import './admin.css';
 
 function createEmptyEntry(defaultCategoryId) {
@@ -30,6 +31,8 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
   const [categories, setCategories] = useState([]);
   const [boxName, setBoxName] = useState('');
   const [imageFile, setImageFile] = useState(null);
+  const [imageStats, setImageStats] = useState(null);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
   const [entries, setEntries] = useState(() => [createEmptyEntry('')]);
   const [error, setError] = useState('');
@@ -64,19 +67,29 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
 
   const defaultCategoryId = categories[0]?.id || '';
 
-  function handleImagePick(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleImagePick(e) {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setError('');
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setImageFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    setIsCompressing(true);
+    try {
+      const result = await compressBoxImage(rawFile);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setImageFile(result.file);
+      setImageStats(result);
+      setPreviewUrl(URL.createObjectURL(result.file));
+    } catch (err) {
+      setError(err.message || 'Could not process the selected image.');
+    } finally {
+      setIsCompressing(false);
+    }
   }
 
   function updateEntry(localId, field, value) {
+    const nextValue = field === 'categoryId' ? value : value.toUpperCase();
     setEntries((prev) =>
       prev.map((item) =>
-        item.localId === localId ? { ...item, [field]: value } : item
+        item.localId === localId ? { ...item, [field]: nextValue } : item
       )
     );
     if (error) setError('');
@@ -116,6 +129,7 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
     const res = await addStorageBoxWithMedicines({
       boxName,
       imageFile,
+      originalFileSizeBytes: imageStats?.originalSizeBytes ?? imageFile.size,
       medicines: entries,
     });
     setIsSaving(false);
@@ -129,12 +143,13 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
     setSuccess(
       `Saved "${res.box.boxName}" with ${res.medicinesCount} medicine ${
         res.medicinesCount === 1 ? 'entry' : 'entries'
-      } to SQL Server! Ready to add your next storage box.`
+      } to Cloudinary & SQL Server! Ready to add your next storage box.`
     );
 
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setBoxName('');
     setImageFile(null);
+    setImageStats(null);
     setPreviewUrl('');
     setEntries([createEmptyEntry(defaultCategoryId)]);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -183,7 +198,7 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
                 placeholder="e.g., DOLO BOX"
                 value={boxName}
                 onChange={(e) => {
-                  setBoxName(e.target.value);
+                  setBoxName(e.target.value.toUpperCase());
                   if (error) setError('');
                 }}
               />
@@ -192,9 +207,29 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
             <div className="alert alert-info">
               <ImageIcon size={18} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>
-                Upload <strong>only ONE photo</strong> of the entire storage box. Your original photo is preserved in server storage and shared by every medicine below.
+                Upload <strong>only ONE photo</strong> of the entire storage box. It is automatically compressed (10 KB–200 KB target) while keeping medicine labels sharp, uploaded to Cloudinary, and shared by every medicine below.
               </span>
             </div>
+
+            {isCompressing && (
+              <div className="alert alert-info">
+                <span>Optimizing image size while keeping medicine names clear...</span>
+              </div>
+            )}
+
+            {!isCompressing && imageStats && (
+              <div className={imageStats.warning ? 'alert alert-error' : 'alert alert-success'}>
+                <span>
+                  <strong>Original:</strong> {formatFileSize(imageStats.originalSizeBytes)}
+                  {' → '}
+                  <strong>Ready to Upload:</strong> {formatFileSize(imageStats.compressedSizeBytes)}
+                  {imageStats.width > 0 && imageStats.height > 0
+                    ? ` (${imageStats.width}×${imageStats.height}px, ${imageStats.format})`
+                    : ''}
+                  {imageStats.warning ? ` — ${imageStats.warning}` : ''}
+                </span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -379,10 +414,10 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
             type="submit"
             className="btn btn-primary"
             style={{ minWidth: 180 }}
-            disabled={isSaving}
+            disabled={isSaving || isCompressing}
           >
             <Save size={18} />
-            <span>{isSaving ? 'Saving...' : 'SAVE BOX'}</span>
+            <span>{isSaving ? 'Uploading & Saving...' : 'SAVE BOX'}</span>
           </button>
         </div>
       </section>

@@ -1,0 +1,35 @@
+# Render Blueprint for MUTHU MEDICAL ASP.NET Core Web API (.NET 11)
+# All secrets are marked sync: false so you enter them securely in the Render dashboard — NEVER in GitHub.
+services:
+  - type: web
+    name: muthu-medical-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AutoMigrate
+        value: "true"
+      - key: ImageStorage__Provider
+        value: Cloudinary
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        sync: false
+      - key: Jwt__Issuer
+        value: MuthuMedicalApi
+      - key: Jwt__Audience
+        value: MuthuMedicalFrontend
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: Cloudinary__CloudName
+        value: cg7e2och
+      - key: Cloudinary__ApiKey
+        sync: false
+      - key: Cloudinary__ApiSecret
+        sync: false
+      - key: Cloudinary__Folder
+        value: muthu-medical/boxes

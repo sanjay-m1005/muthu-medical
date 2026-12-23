@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Trash2, X, Search } from 'lucide-react';
-import { fetchMedicinesByIds } from '../services/inventoryService';
+import { fetchMedicinesByIds, resolveImageUrl } from '../services/inventoryService';
+import { getCategoryStyle } from '../utils/categoryColors';
+import MedicineDetailsModal from '../components/MedicineDetailsModal';
+import BoxImagePreviewModal from '../components/BoxImagePreviewModal';
 import './SelectedViewPage.css';
 
 export default function SelectedViewPage({
@@ -13,6 +16,8 @@ export default function SelectedViewPage({
 }) {
   const [selectedMedicines, setSelectedMedicines] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [detailsItem, setDetailsItem] = useState(null);
+  const [previewItem, setPreviewItem] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -42,8 +47,14 @@ export default function SelectedViewPage({
     <div className="selected-view-page">
       <div className="selected-toolbar">
         <div className="selected-toolbar-left">
-          <button type="button" className="btn btn-secondary" onClick={onBack}>
-            <ArrowLeft size={18} />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onBack}
+            aria-label="Back to previous page"
+            title="Back to previous page"
+          >
+            <ArrowLeft size={19} />
             <span>Back</span>
           </button>
           <h1 className="page-title">Selected Products</h1>
@@ -78,7 +89,7 @@ export default function SelectedViewPage({
       {!loading && selectedMedicines.length === 0 ? (
         <div className="card selected-empty">
           <h2>No products selected yet</h2>
-          <p style={{ color: 'var(--text-secondary)', maxWidth: 420 }}>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 420, fontSize: '1rem' }}>
             Search for medicines and click <strong>Add to Selected List</strong> to view their storage box photos side by side here.
           </p>
           <button
@@ -93,31 +104,70 @@ export default function SelectedViewPage({
         </div>
       ) : (
         <div className="selected-grid" aria-label="Selected medicines grid">
-          {selectedMedicines.map((item) => (
-            <article key={item.medicineId} className="selected-card">
-              <button
-                type="button"
-                className="selected-remove-btn"
-                onClick={() => onRemoveOne(item.medicineId)}
-                aria-label={`Remove ${item.medicineName}`}
-                title={`Remove ${item.medicineName}`}
+          {selectedMedicines.map((item) => {
+            const catStyle = getCategoryStyle(item.categoryName);
+            return (
+              <article
+                key={item.medicineId}
+                className="selected-card"
+                style={{
+                  background: catStyle.bg,
+                  borderColor: catStyle.border,
+                }}
+                onClick={() => setDetailsItem(item)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setDetailsItem(item);
+                  }
+                }}
+                aria-label={`Open full details for ${item.medicineName} in ${item.boxName}`}
               >
-                <X size={16} />
-              </button>
+                <button
+                  type="button"
+                  className="selected-remove-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveOne(item.medicineId);
+                  }}
+                  aria-label={`Remove ${item.medicineName}`}
+                  title={`Remove ${item.medicineName}`}
+                >
+                  <X size={16} />
+                </button>
 
-              <div className="selected-img-stage">
-                <img
-                  src={item.boxImagePath}
-                  alt={item.medicineName}
-                  className="selected-box-img"
-                />
-              </div>
+                <div className="selected-img-stage">
+                  <img
+                    src={resolveImageUrl(item.boxImagePath)}
+                    alt={`${item.boxName} storage box`}
+                    className="selected-box-img"
+                  />
+                </div>
 
-              <div className="selected-med-name">{item.medicineName}</div>
-            </article>
-          ))}
+                <div className="selected-caption" style={{ background: catStyle.bg }}>
+                  <div className="selected-med-name">{item.medicineName}</div>
+                  <div className="selected-box-name">BOX: {item.boxName}</div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
+
+      {/* Consistent Enlarged Details Modal (ALL 7 fields + zoomable box photo) */}
+      <MedicineDetailsModal
+        medicine={detailsItem}
+        showSelectionActions={false}
+        onZoomImage={(item) => setPreviewItem(item)}
+        onClose={() => setDetailsItem(null)}
+      />
+
+      <BoxImagePreviewModal
+        item={previewItem}
+        onClose={() => setPreviewItem(null)}
+      />
     </div>
   );
 }

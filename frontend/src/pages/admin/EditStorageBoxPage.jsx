@@ -15,9 +15,11 @@ import {
   fetchCategories,
   fetchStorageBoxDetail,
   fetchStorageBoxes,
+  resolveImageUrl,
   updateMedicine,
   updateStorageBox,
 } from '../../services/inventoryService';
+import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
 import './admin.css';
 
 export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
@@ -27,6 +29,9 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
   const [activeBox, setActiveBox] = useState(null);
   const [editBoxName, setEditBoxName] = useState('');
   const [editImageFile, setEditImageFile] = useState(null);
+  const [editImageStats, setEditImageStats] = useState(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [isSavingBox, setIsSavingBox] = useState(false);
   const [editPreviewUrl, setEditPreviewUrl] = useState('');
   const [medDrafts, setMedDrafts] = useState({});
   const [newMed, setNewMed] = useState({
@@ -65,14 +70,17 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
     };
   }, [editPreviewUrl]);
 
-  async function openBox(boxId) {
+  async function openBox(boxId, { preserveDraftBox = false } = {}) {
     setMsg({ type: '', text: '' });
     try {
       const detail = await fetchStorageBoxDetail(boxId);
       setActiveBox(detail);
-      setEditBoxName(detail.boxName);
-      setEditImageFile(null);
-      setEditPreviewUrl(detail.boxImagePath);
+      if (!preserveDraftBox) {
+        setEditBoxName(detail.boxName);
+        setEditImageFile(null);
+        setEditImageStats(null);
+        setEditPreviewUrl(resolveImageUrl(detail.boxImagePath));
+      }
       const drafts = {};
       for (const m of detail.medicines || []) drafts[m.medicineId] = { ...m };
       setMedDrafts(drafts);
@@ -81,24 +89,39 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
     }
   }
 
-  function handleReplacePhoto(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (editPreviewUrl?.startsWith('blob:')) URL.revokeObjectURL(editPreviewUrl);
-    setEditImageFile(file);
-    setEditPreviewUrl(URL.createObjectURL(file));
-    setMsg({
-      type: 'info',
-      text: 'New box photo selected. Click "Save Box Changes" to update all medicines linked to this box.',
-    });
+  async function handleReplacePhoto(e) {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+    setIsCompressing(true);
+    try {
+      const result = await compressBoxImage(rawFile);
+      if (editPreviewUrl?.startsWith('blob:')) URL.revokeObjectURL(editPreviewUrl);
+      setEditImageFile(result.file);
+      setEditImageStats(result);
+      setEditPreviewUrl(URL.createObjectURL(result.file));
+      const sizeText = `Original: ${formatFileSize(result.originalSizeBytes)} → Ready: ${formatFileSize(result.compressedSizeBytes)}`;
+      setMsg({
+        type: result.warning ? 'error' : 'info',
+        text: result.warning
+          ? `${sizeText}. ${result.warning} Click "Save Box Changes" to update all medicines linked to this box.`
+          : `New box photo optimized (${sizeText}). Click "Save Box Changes" to upload to Cloudinary and update all medicines linked to this box.`,
+      });
+    } catch (err) {
+      setMsg({ type: 'error', text: err.message || 'Could not process the selected image.' });
+    } finally {
+      setIsCompressing(false);
+    }
   }
 
   async function handleSaveBoxChanges() {
     if (!activeBox) return;
+    setIsSavingBox(true);
     const res = await updateStorageBox(activeBox.boxId, {
       boxName: editBoxName,
       imageFile: editImageFile,
+      originalFileSizeBytes: editImageStats?.originalSizeBytes ?? editImageFile?.size ?? null,
     });
+    setIsSavingBox(false);
     if (!res.ok) {
       setMsg({ type: 'error', text: res.error });
       return;
@@ -112,9 +135,10 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
   }
 
   function handleDraftChange(medId, field, value) {
+    const nextValue = field === 'categoryId' ? value : value.toUpperCase();
     setMedDrafts((prev) => ({
       ...prev,
-      [medId]: { ...prev[medId], [field]: value },
+      [medId]: { ...prev[medId], [field]: nextValue },
     }));
   }
 
@@ -127,7 +151,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
       return;
     }
     await onDataChanged();
-    await openBox(activeBox.boxId);
+    await openBox(activeBox.boxId, { preserveDraftBox: true });
     setMsg({ type: 'success', text: `Saved changes to "${res.medicine.medicineName}".` });
   }
 
@@ -136,7 +160,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
     const res = await deleteMedicine(med.medicineId);
     if (res.ok) {
       await onDataChanged();
-      await openBox(activeBox.boxId);
+      await openBox(activeBox.boxId, { preserveDraftBox: true });
       setMsg({ type: 'success', text: `Removed "${med.medicineName}" from box.` });
     } else {
       setMsg({ type: 'error', text: res.error });
@@ -159,7 +183,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
       quantity: '',
     });
     await onDataChanged();
-    await openBox(activeBox.boxId);
+    await openBox(activeBox.boxId, { preserveDraftBox: true });
     setMsg({
       type: 'success',
       text: `Added "${res.medicine.medicineName}" to ${activeBox.boxName}!`,
@@ -216,17 +240,18 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={editBoxName}
-                  onChange={(e) => setEditBoxName(e.target.value)}
+                  onChange={(e) => setEditBoxName(e.target.value.toUpperCase())}
                 />
               </div>
               <button
                 type="button"
                 className="btn btn-primary"
                 style={{ alignSelf: 'flex-start' }}
+                disabled={isSavingBox || isCompressing}
                 onClick={handleSaveBoxChanges}
               >
                 <Save size={17} />
-                <span>Save Box Changes</span>
+                <span>{isSavingBox ? 'Saving...' : isCompressing ? 'Compressing...' : 'Save Box Changes'}</span>
               </button>
             </div>
 
@@ -261,7 +286,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={newMed.medicineName}
-                  onChange={(e) => setNewMed({ ...newMed, medicineName: e.target.value })}
+                  onChange={(e) => setNewMed({ ...newMed, medicineName: e.target.value.toUpperCase() })}
                   placeholder="Medicine name"
                 />
               </div>
@@ -285,7 +310,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={newMed.brandName}
-                  onChange={(e) => setNewMed({ ...newMed, brandName: e.target.value })}
+                  onChange={(e) => setNewMed({ ...newMed, brandName: e.target.value.toUpperCase() })}
                 />
               </div>
             </div>
@@ -296,7 +321,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={newMed.combination}
-                  onChange={(e) => setNewMed({ ...newMed, combination: e.target.value })}
+                  onChange={(e) => setNewMed({ ...newMed, combination: e.target.value.toUpperCase() })}
                 />
               </div>
               <div className="field">
@@ -305,7 +330,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={newMed.purpose}
-                  onChange={(e) => setNewMed({ ...newMed, purpose: e.target.value })}
+                  onChange={(e) => setNewMed({ ...newMed, purpose: e.target.value.toUpperCase() })}
                 />
               </div>
               <div className="field">
@@ -314,7 +339,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   type="text"
                   className="input"
                   value={newMed.quantity}
-                  onChange={(e) => setNewMed({ ...newMed, quantity: e.target.value })}
+                  onChange={(e) => setNewMed({ ...newMed, quantity: e.target.value.toUpperCase() })}
                 />
               </div>
             </div>
@@ -465,7 +490,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
             style={{ paddingLeft: 42 }}
             placeholder="Search storage box name..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
           />
         </div>
       </div>
@@ -478,7 +503,7 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
             className="box-select-card"
             onClick={() => openBox(box.boxId)}
           >
-            <img src={box.boxImagePath} alt={box.boxName} className="box-thumb" />
+            <img src={resolveImageUrl(box.boxImagePath)} alt={box.boxName} className="box-thumb" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
               <strong style={{ fontSize: '1.02rem' }}>{box.boxName}</strong>
               <span className="badge">{box.medicineCount} meds</span>

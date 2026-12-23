@@ -115,7 +115,7 @@ export default function ManageCategoriesPage({ dataVersion, onDataChanged }) {
             className="input"
             placeholder="e.g., Herbal Care"
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={(e) => setNewName(e.target.value.toUpperCase())}
           />
         </div>
         <button type="submit" className="btn btn-primary" style={{ height: 42 }}>
@@ -134,7 +134,7 @@ export default function ManageCategoriesPage({ dataVersion, onDataChanged }) {
                   className="input"
                   style={{ maxWidth: 280 }}
                   value={editingName}
-                  onChange={(e) => setEditingName(e.target.value)}
+                  onChange={(e) => setEditingName(e.target.value.toUpperCase())}
                   autoFocus
                 />
               ) : (
