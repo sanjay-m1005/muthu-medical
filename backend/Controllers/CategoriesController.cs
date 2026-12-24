@@ -52,7 +52,7 @@ public class CategoriesController : ControllerBase
         {
             CategoryName = name,
             ImagePath = string.IsNullOrWhiteSpace(request.ImagePath)
-                ? "/categories/other-products.svg"
+                ? "/categories/other-products.jpg"
                 : request.ImagePath.Trim(),
         };
 

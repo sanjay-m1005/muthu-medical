@@ -1,8 +1,9 @@
-// All 17 required MUTHU MEDICAL categories, each with its own distinct image.
+// All 18 required MUTHU MEDICAL categories, each with its own realistic studio photo.
 export const DEFAULT_CATEGORIES = [
   { id: 'cat-tablets', name: 'Tablets', imagePath: '/categories/tablets.jpg' },
   { id: 'cat-capsules', name: 'Capsules', imagePath: '/categories/capsules.jpg' },
   { id: 'cat-syrups', name: 'Syrups', imagePath: '/categories/syrups.jpg' },
+  { id: 'cat-tonic', name: 'Tonic', imagePath: '/categories/tonic.jpg' },
   { id: 'cat-drops', name: 'Drops', imagePath: '/categories/drops.jpg' },
   { id: 'cat-creams', name: 'Creams', imagePath: '/categories/creams.jpg' },
   { id: 'cat-ointments', name: 'Ointments', imagePath: '/categories/ointments.jpg' },
@@ -10,11 +11,11 @@ export const DEFAULT_CATEGORIES = [
   { id: 'cat-soaps', name: 'Soaps', imagePath: '/categories/soaps.jpg' },
   { id: 'cat-shampoos', name: 'Shampoos', imagePath: '/categories/shampoos.jpg' },
   { id: 'cat-injections', name: 'Injections', imagePath: '/categories/injections.jpg' },
-  { id: 'cat-eye-care', name: 'Eye Care', imagePath: '/categories/eye-care.svg' },
-  { id: 'cat-baby-care', name: 'Baby Care', imagePath: '/categories/baby-care.svg' },
+  { id: 'cat-eye-care', name: 'Eye Care', imagePath: '/categories/eye-care.jpg' },
+  { id: 'cat-baby-care', name: 'Baby Care', imagePath: '/categories/baby-care.jpg' },
   { id: 'cat-first-aid', name: 'First Aid', imagePath: '/categories/first-aid.jpg' },
   { id: 'cat-medical-devices', name: 'Medical Devices', imagePath: '/categories/medical-devices.jpg' },
   { id: 'cat-ors-sachets', name: 'ORS & Sachets', imagePath: '/categories/ors-sachets.jpg' },
-  { id: 'cat-other-products', name: 'Other Products', imagePath: '/categories/other-products.svg' },
-  { id: 'cat-lotion', name: 'Lotion', imagePath: '/categories/lotion.svg' },
+  { id: 'cat-other-products', name: 'Other Products', imagePath: '/categories/other-products.jpg' },
+  { id: 'cat-lotion', name: 'Lotion', imagePath: '/categories/lotion.jpg' },
 ];

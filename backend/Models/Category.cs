@@ -11,7 +11,7 @@ public class Category
     public string CategoryName { get; set; } = string.Empty;
 
     [MaxLength(500)]
-    public string ImagePath { get; set; } = "/categories/other-products.svg";
+    public string ImagePath { get; set; } = "/categories/other-products.jpg";
 
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 

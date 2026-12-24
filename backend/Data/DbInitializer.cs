@@ -30,7 +30,7 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
-        // 2. Seed all 17 required categories (including Lotion)
+        // 2. Seed all 18 required categories (including Lotion & Tonic) with realistic studio photos
         if (!await db.Categories.AnyAsync())
         {
             var categories = new[]
@@ -38,6 +38,7 @@ public static class DbInitializer
                 new Category { CategoryName = "Tablets", ImagePath = "/categories/tablets.jpg" },
                 new Category { CategoryName = "Capsules", ImagePath = "/categories/capsules.jpg" },
                 new Category { CategoryName = "Syrups", ImagePath = "/categories/syrups.jpg" },
+                new Category { CategoryName = "Tonic", ImagePath = "/categories/tonic.jpg" },
                 new Category { CategoryName = "Drops", ImagePath = "/categories/drops.jpg" },
                 new Category { CategoryName = "Creams", ImagePath = "/categories/creams.jpg" },
                 new Category { CategoryName = "Ointments", ImagePath = "/categories/ointments.jpg" },
@@ -45,16 +46,57 @@ public static class DbInitializer
                 new Category { CategoryName = "Soaps", ImagePath = "/categories/soaps.jpg" },
                 new Category { CategoryName = "Shampoos", ImagePath = "/categories/shampoos.jpg" },
                 new Category { CategoryName = "Injections", ImagePath = "/categories/injections.jpg" },
-                new Category { CategoryName = "Eye Care", ImagePath = "/categories/eye-care.svg" },
-                new Category { CategoryName = "Baby Care", ImagePath = "/categories/baby-care.svg" },
+                new Category { CategoryName = "Eye Care", ImagePath = "/categories/eye-care.jpg" },
+                new Category { CategoryName = "Baby Care", ImagePath = "/categories/baby-care.jpg" },
                 new Category { CategoryName = "First Aid", ImagePath = "/categories/first-aid.jpg" },
                 new Category { CategoryName = "Medical Devices", ImagePath = "/categories/medical-devices.jpg" },
                 new Category { CategoryName = "ORS & Sachets", ImagePath = "/categories/ors-sachets.jpg" },
-                new Category { CategoryName = "Other Products", ImagePath = "/categories/other-products.svg" },
-                new Category { CategoryName = "Lotion", ImagePath = "/categories/lotion.svg" },
+                new Category { CategoryName = "Other Products", ImagePath = "/categories/other-products.jpg" },
+                new Category { CategoryName = "Lotion", ImagePath = "/categories/lotion.jpg" },
             };
             db.Categories.AddRange(categories);
             await db.SaveChangesAsync();
+        }
+        else
+        {
+            // Idempotent upgrade for existing databases (local & live cloud SQL Server):
+            // 1) Replace old cartoon SVG category icons with realistic studio JPG photos
+            var upgradedPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Eye Care"] = "/categories/eye-care.jpg",
+                ["Baby Care"] = "/categories/baby-care.jpg",
+                ["Other Products"] = "/categories/other-products.jpg",
+                ["Lotion"] = "/categories/lotion.jpg",
+            };
+
+            var existingCats = await db.Categories.ToListAsync();
+            var changed = false;
+
+            foreach (var cat in existingCats)
+            {
+                if (upgradedPaths.TryGetValue(cat.CategoryName, out var newPath) &&
+                    !string.Equals(cat.ImagePath, newPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    cat.ImagePath = newPath;
+                    changed = true;
+                }
+            }
+
+            // 2) Ensure the new Tonic category exists
+            if (!existingCats.Any(c => string.Equals(c.CategoryName, "Tonic", StringComparison.OrdinalIgnoreCase)))
+            {
+                db.Categories.Add(new Category
+                {
+                    CategoryName = "Tonic",
+                    ImagePath = "/categories/tonic.jpg",
+                });
+                changed = true;
+            }
+
+            if (changed)
+            {
+                await db.SaveChangesAsync();
+            }
         }
 
         // 3. Seed sample Storage Boxes & Medicines demonstrating 1 Box = 1 Photo + Multiple Medicines

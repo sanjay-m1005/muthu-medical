@@ -6,6 +6,8 @@ const CATEGORY_PALETTE = {
   TABLET: { bg: '#eff6ff', border: '#bfdbfe', badgeBg: '#dbeafe', badgeText: '#1e3a8a' },
   SYRUPS: { bg: '#fff3e6', border: '#fed7aa', badgeBg: '#ffedd5', badgeText: '#9a3412' },         // Very light peach
   SYRUP: { bg: '#fff3e6', border: '#fed7aa', badgeBg: '#ffedd5', badgeText: '#9a3412' },
+  TONIC: { bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeText: '#92400e' },          // Very light amber-gold
+  TONICS: { bg: '#fffbeb', border: '#fde68a', badgeBg: '#fef3c7', badgeText: '#92400e' },
   CAPSULES: { bg: '#f5f3ff', border: '#ddd6fe', badgeBg: '#ede9fe', badgeText: '#5b21b6' },       // Very light lavender
   CAPSULE: { bg: '#f5f3ff', border: '#ddd6fe', badgeBg: '#ede9fe', badgeText: '#5b21b6' },
   DROPS: { bg: '#ecfeff', border: '#a5f3fc', badgeBg: '#cffafe', badgeText: '#155e75' },          // Very light aqua
