@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { X, Package, Check, Plus, Eye, ZoomIn } from 'lucide-react';
 import { resolveImageUrl } from '../services/inventoryService';
-import { getCategoryStyle } from '../utils/categoryColors';
 import './MedicineDetailsModal.css';
 
 export default function MedicineDetailsModal({
@@ -25,8 +24,6 @@ export default function MedicineDetailsModal({
 
   if (!medicine) return null;
 
-  const catStyle = getCategoryStyle(medicine.categoryName);
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
@@ -36,11 +33,18 @@ export default function MedicineDetailsModal({
         aria-modal="true"
         aria-label={`${medicine.medicineName} details`}
       >
+        {/* TOP: Tablet / Medicine Name + Store Place + Close Button */}
         <div className="details-modal-header">
-          <span className="details-modal-kicker">Medicine &amp; Storage Box Details</span>
+          <div className="details-top-identity">
+            <h2 className="details-medicine-name">{medicine.medicineName}</h2>
+            <span className="details-box-highlight">
+              <Package size={17} />
+              <span>Stored in: {medicine.boxName}</span>
+            </span>
+          </div>
           <button
             type="button"
-            className="btn btn-secondary btn-icon"
+            className="btn btn-secondary btn-icon details-close-btn"
             onClick={onClose}
             aria-label="Close details modal"
             title="Close"
@@ -50,7 +54,7 @@ export default function MedicineDetailsModal({
         </div>
 
         <div className="details-modal-body">
-          {/* LEFT SIDE: Enlarged Storage Box Photograph */}
+          {/* CENTER: Storage Box Image */}
           <div className="details-image-pane">
             <div
               className="details-image-frame"
@@ -69,62 +73,22 @@ export default function MedicineDetailsModal({
                 </span>
               )}
             </div>
-            <div className="details-image-caption">
-              Storage Box Photo: <strong>{medicine.boxName}</strong>
-            </div>
           </div>
 
-          {/* RIGHT SIDE: Complete Medicine Details (consistent on both Search & View pages) */}
+          {/* BOTTOM: Only Combination, Purpose, and Brand */}
           <div className="details-info-pane">
-            <div>
-              <h2 className="details-medicine-name">{medicine.medicineName}</h2>
-              <div style={{ marginTop: 10 }}>
-                <span className="details-box-highlight">
-                  <Package size={19} />
-                  <span>Stored in: {medicine.boxName}</span>
-                </span>
-              </div>
-            </div>
-
             <div className="details-table">
-              <div className="details-row">
-                <span className="details-label">Medicine Name</span>
-                <span className="details-value">{medicine.medicineName}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Storage Box</span>
-                <span className="details-value">{medicine.boxName}</span>
-              </div>
               <div className="details-row">
                 <span className="details-label">Combination</span>
                 <span className="details-value">{medicine.combination || '—'}</span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Brand Name</span>
-                <span className="details-value">{medicine.brandName || '—'}</span>
               </div>
               <div className="details-row">
                 <span className="details-label">Purpose</span>
                 <span className="details-value">{medicine.purpose || '—'}</span>
               </div>
               <div className="details-row">
-                <span className="details-label">Category</span>
-                <span className="details-value">
-                  <span
-                    className="badge"
-                    style={{
-                      background: catStyle.badgeBg,
-                      color: catStyle.badgeText,
-                      border: `1px solid ${catStyle.border}`,
-                    }}
-                  >
-                    {medicine.categoryName}
-                  </span>
-                </span>
-              </div>
-              <div className="details-row">
-                <span className="details-label">Quantity</span>
-                <span className="details-value">{medicine.quantity || 'Not specified'}</span>
+                <span className="details-label">Brand</span>
+                <span className="details-value">{medicine.brandName || '—'}</span>
               </div>
             </div>
 
@@ -133,13 +97,13 @@ export default function MedicineDetailsModal({
                 <button
                   type="button"
                   className={`btn ${isSelected ? 'btn-accent' : 'btn-primary'}`}
-                  style={{ flex: 1, minWidth: 190 }}
+                  style={{ flex: 1, minWidth: 165 }}
                   onClick={() => onToggleSelect(medicine.medicineId)}
                 >
                   {isSelected ? <Check size={18} /> : <Plus size={18} />}
                   <span>
                     {isSelected
-                      ? 'Added to Selected List'
+                      ? 'Added to Selected'
                       : 'Add to Selected List'}
                   </span>
                 </button>

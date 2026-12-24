@@ -314,6 +314,12 @@ img {
   animation: fadeIn 0.18s ease;
 }
 
+@media (max-width: 560px) {
+  .modal-backdrop {
+    padding: 10px;
+  }
+}
+
 .modal-panel {
   background: var(--surface);
   border-radius: var(--radius-xl);
