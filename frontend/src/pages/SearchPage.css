@@ -9,6 +9,52 @@
   gap: 16px;
 }
 
+.search-single-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.search-field-grow {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.search-inline-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-category-select {
+  width: 210px;
+  height: 48px;
+}
+
+.search-active-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 680px) {
+  .search-single-bar-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-inline-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+  }
+
+  .search-category-select {
+    width: 100%;
+  }
+}
+
 .search-three-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -55,6 +55,7 @@ function groupSuggestionsByName(items) {
 }
 
 export default function SearchPage({
+  searchMode = 'name', // 'name' | 'combination' | 'purpose'
   initialQuery = '',
   initialCategoryId = '',
   dataVersion,
@@ -62,8 +63,10 @@ export default function SearchPage({
   onToggleSelect,
   onOpenViewPage,
 }) {
-  // Three independent search bars (all automatically UPPERCASE)
-  const [nameQuery, setNameQuery] = useState(() => (initialQuery || '').toUpperCase());
+  // Single clean search bar tailored to the selected sidebar section
+  const [nameQuery, setNameQuery] = useState(() =>
+    searchMode === 'name' ? (initialQuery || '').toUpperCase() : ''
+  );
   const [combinationQuery, setCombinationQuery] = useState('');
   const [purposeQuery, setPurposeQuery] = useState('');
   const [categoryId, setCategoryId] = useState(initialCategoryId);
@@ -71,9 +74,11 @@ export default function SearchPage({
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Live suggestions for all 3 search bars
+  // Live suggestions for all 3 search modes
   const [nameSuggestions, setNameSuggestions] = useState([]);
-  const [showNameDropdown, setShowNameDropdown] = useState(Boolean(initialQuery));
+  const [showNameDropdown, setShowNameDropdown] = useState(
+    searchMode === 'name' && Boolean(initialQuery)
+  );
   const [loadingNameSug, setLoadingNameSug] = useState(false);
   // 2D cursor for Medicine Name dropdown (row = group index, col = category side)
   const [nameCursor, setNameCursor] = useState({ row: -1, col: 0 });
@@ -95,6 +100,8 @@ export default function SearchPage({
   const comboWrapRef = useRef(null);
   const purposeWrapRef = useRef(null);
   const nameInputRef = useRef(null);
+  const comboInputRef = useRef(null);
+  const purposeInputRef = useRef(null);
   const nameItemRefs = useRef({});
   const comboItemRefs = useRef([]);
   const purposeItemRefs = useRef([]);
@@ -112,11 +119,15 @@ export default function SearchPage({
         ? 'purpose'
         : 'all';
 
-  // Auto-focus Medicine Name search textbox when opening Search Page
+  // Auto-focus the visible search textbox when opening the page
   useEffect(() => {
-    const id = requestAnimationFrame(() => nameInputRef.current?.focus());
+    const id = requestAnimationFrame(() => {
+      if (searchMode === 'combination') comboInputRef.current?.focus();
+      else if (searchMode === 'purpose') purposeInputRef.current?.focus();
+      else nameInputRef.current?.focus();
+    });
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [searchMode]);
 
   useEffect(() => {
     let active = true;
@@ -478,7 +489,9 @@ export default function SearchPage({
     setNameCursor({ row: -1, col: 0 });
     setComboIdx(-1);
     setPurposeIdx(-1);
-    nameInputRef.current?.focus();
+    if (searchMode === 'combination') comboInputRef.current?.focus();
+    else if (searchMode === 'purpose') purposeInputRef.current?.focus();
+    else nameInputRef.current?.focus();
   }
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -506,14 +519,26 @@ export default function SearchPage({
           ? 'Purpose'
           : '';
 
+  const pageTitle =
+    searchMode === 'combination'
+      ? 'Search by Combination'
+      : searchMode === 'purpose'
+        ? 'Search by Purpose'
+        : 'Medicine Search';
+
+  const pageSubtitle =
+    searchMode === 'combination'
+      ? 'Type a composition or generic ingredient to find matching medicines and storage boxes'
+      : searchMode === 'purpose'
+        ? 'Type a symptom or medical use (e.g. FEVER, SUGAR) to locate matching medicines'
+        : 'Search by medicine name — same-name categories appear side by side';
+
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Medicine Search</h1>
-          <p className="page-subtitle">
-            Live recommendations on all 3 search bars — same-name categories appear side by side
-          </p>
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">{pageSubtitle}</p>
         </div>
 
         {selectedIds.length > 0 && (
@@ -524,11 +549,12 @@ export default function SearchPage({
         )}
       </div>
 
-      {/* 3 Independent Search Bars with Live Recommendations */}
+      {/* Single Clean Search Bar (tailored to Home -> Medicine Search / Combination / Purpose) */}
       <div className="card search-controls-card">
-        <div className="search-three-grid">
-          {/* 1. Medicine Name Search + Side-by-Side Category Split + 2D Keyboard Nav */}
-          <div className={`search-field-group ${activeMode === 'name' ? 'active' : ''}`}>
+        <div className="search-single-bar-row">
+          {/* 1. Medicine Name Search */}
+          {searchMode === 'name' && (
+          <div className={`search-field-group search-field-grow ${activeMode === 'name' ? 'active' : ''}`}>
             <label htmlFor="search-medicine-name" className="search-field-label">
               <Search size={15} />
               <span>Search by Medicine Name</span>
@@ -648,9 +674,11 @@ export default function SearchPage({
               )}
             </div>
           </div>
+          )}
 
-          {/* 2. Combination Search + Live Combination-Only Recommendations */}
-          <div className={`search-field-group ${activeMode === 'combination' ? 'active' : ''}`}>
+          {/* 2. Combination Search */}
+          {searchMode === 'combination' && (
+          <div className={`search-field-group search-field-grow ${activeMode === 'combination' ? 'active' : ''}`}>
             <label htmlFor="search-by-combination" className="search-field-label">
               <FlaskConical size={15} />
               <span>SEARCH BY COMBINATION</span>
@@ -658,6 +686,7 @@ export default function SearchPage({
             <div className="search-autocomplete-wrap" ref={comboWrapRef}>
               <FlaskConical size={18} className="search-input-icon" aria-hidden="true" />
               <input
+                ref={comboInputRef}
                 id="search-by-combination"
                 type="text"
                 className="input search-main-input"
@@ -680,6 +709,7 @@ export default function SearchPage({
                     setComboSuggestions([]);
                     setShowComboDropdown(false);
                     setComboIdx(-1);
+                    comboInputRef.current?.focus();
                   }}
                 >
                   <X size={17} />
@@ -722,9 +752,11 @@ export default function SearchPage({
               )}
             </div>
           </div>
+          )}
 
-          {/* 3. Purpose Search + Live Purpose-Only Recommendations */}
-          <div className={`search-field-group ${activeMode === 'purpose' ? 'active' : ''}`}>
+          {/* 3. Purpose Search */}
+          {searchMode === 'purpose' && (
+          <div className={`search-field-group search-field-grow ${activeMode === 'purpose' ? 'active' : ''}`}>
             <label htmlFor="search-by-purpose" className="search-field-label">
               <HeartPulse size={15} />
               <span>SEARCH BY PURPOSE</span>
@@ -732,6 +764,7 @@ export default function SearchPage({
             <div className="search-autocomplete-wrap" ref={purposeWrapRef}>
               <HeartPulse size={18} className="search-input-icon" aria-hidden="true" />
               <input
+                ref={purposeInputRef}
                 id="search-by-purpose"
                 type="text"
                 className="input search-main-input"
@@ -754,6 +787,7 @@ export default function SearchPage({
                     setPurposeSuggestions([]);
                     setShowPurposeDropdown(false);
                     setPurposeIdx(-1);
+                    purposeInputRef.current?.focus();
                   }}
                 >
                   <X size={17} />
@@ -796,13 +830,11 @@ export default function SearchPage({
               )}
             </div>
           </div>
-        </div>
+          )}
 
-        <div className="search-filter-row">
-          <div className="search-filter-controls">
+          <div className="search-inline-controls">
             <select
-              className="select"
-              style={{ width: 220, height: 44 }}
+              className="select search-category-select"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               aria-label="Filter by category"
@@ -818,20 +850,22 @@ export default function SearchPage({
             <button
               type="button"
               className="btn btn-secondary"
-              style={{ height: 44 }}
+              style={{ height: 48 }}
               onClick={handleResetAll}
             >
               <RotateCcw size={16} />
-              <span>Reset All</span>
+              <span>Reset</span>
             </button>
           </div>
+        </div>
 
-          {activeLabel && (
+        {activeLabel && (
+          <div className="search-active-row">
             <span className="search-active-pill">
               Active Filter: {activeLabel} &ldquo;{activeTerm}&rdquo;
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Results Count */}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import {
   Home,
   Search,
+  FlaskConical,
+  HeartPulse,
   Shield,
   ShieldCheck,
   ChevronDown,
@@ -128,6 +130,24 @@ export default function Sidebar({
         >
           <Search size={19} />
           <span>Medicine Search</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activePage === 'search-combination' ? 'active' : ''}`}
+          onClick={() => handleNav('search-combination')}
+        >
+          <FlaskConical size={19} />
+          <span>Combination</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activePage === 'search-purpose' ? 'active' : ''}`}
+          onClick={() => handleNav('search-purpose')}
+        >
+          <HeartPulse size={19} />
+          <span>Purpose</span>
         </button>
 
         <div className="nav-section-label" style={{ marginTop: 12 }}>

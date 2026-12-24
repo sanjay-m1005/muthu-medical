@@ -30,6 +30,8 @@ import './styles/layout.css';
 const PAGE_LABELS = {
   dashboard: 'Dashboard',
   search: 'Medicine Search',
+  'search-combination': 'Search by Combination',
+  'search-purpose': 'Search by Purpose',
   selected: 'Selected Products',
   'admin-dashboard': 'Admin Dashboard',
   'admin-add-box': 'Add Storage Box',
@@ -242,11 +244,20 @@ export default function App() {
             />
           )}
 
-          {activePage === 'search' && (
+          {(activePage === 'search' ||
+            activePage === 'search-combination' ||
+            activePage === 'search-purpose') && (
             <SearchPage
-              key={searchSeed.stamp}
-              initialQuery={searchSeed.query}
-              initialCategoryId={searchSeed.categoryId}
+              key={`${activePage}-${searchSeed.stamp}`}
+              searchMode={
+                activePage === 'search-combination'
+                  ? 'combination'
+                  : activePage === 'search-purpose'
+                    ? 'purpose'
+                    : 'name'
+              }
+              initialQuery={activePage === 'search' ? searchSeed.query : ''}
+              initialCategoryId={activePage === 'search' ? searchSeed.categoryId : ''}
               dataVersion={dataVersion}
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}
