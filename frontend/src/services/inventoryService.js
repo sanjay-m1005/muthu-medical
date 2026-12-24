@@ -66,6 +66,11 @@ async function apiFetch(path, options = {}, { useAdminToken = false } = {}) {
 }
 
 /* ---------------- AUTHENTICATION ---------------- */
+export function warmUpApi() {
+  // Silently wakes up the free-tier Render backend while the user is typing their password
+  fetch(`${API_BASE}/api/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+}
+
 export function isLoggedIn() {
   return Boolean(sessionStorage.getItem(TOKEN_KEYS.staff));
 }

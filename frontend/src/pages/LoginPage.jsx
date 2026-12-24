@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
-import { loginWithPassword } from '../services/inventoryService';
+import { loginWithPassword, warmUpApi } from '../services/inventoryService';
 import './LoginPage.css';
 
 export default function LoginPage({ onLoginSuccess }) {
@@ -9,6 +9,12 @@ export default function LoginPage({ onLoginSuccess }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [slowWake, setSlowWake] = useState(false);
+
+  // Start waking up the cloud server immediately when the Login screen opens
+  useEffect(() => {
+    warmUpApi();
+  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -20,6 +26,8 @@ export default function LoginPage({ onLoginSuccess }) {
     }
 
     setIsSubmitting(true);
+    setSlowWake(false);
+    const wakeTimer = setTimeout(() => setSlowWake(true), 2500);
     try {
       const res = await loginWithPassword(password);
       if (res.ok) {
@@ -31,7 +39,9 @@ export default function LoginPage({ onLoginSuccess }) {
     } catch {
       setError('Unable to verify password right now. Please try again.');
     } finally {
+      clearTimeout(wakeTimer);
       setIsSubmitting(false);
+      setSlowWake(false);
     }
   }
 
@@ -109,8 +119,20 @@ export default function LoginPage({ onLoginSuccess }) {
               disabled={isSubmitting}
             >
               <LogIn size={18} />
-              <span>{isSubmitting ? 'Signing in...' : 'Login'}</span>
+              <span>
+                {isSubmitting
+                  ? slowWake
+                    ? 'Waking up server...'
+                    : 'Signing in...'
+                  : 'Login'}
+              </span>
             </button>
+
+            {isSubmitting && slowWake && (
+              <div className="alert alert-info" style={{ fontSize: '0.84rem' }}>
+                <span>First open after sleep takes a few seconds — connecting now!</span>
+              </div>
+            )}
           </form>
 
           <div className="login-footer">
