@@ -6,7 +6,6 @@ import SearchPage from './pages/SearchPage';
 import SelectedViewPage from './pages/SelectedViewPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AddStorageBoxPage from './pages/admin/AddStorageBoxPage';
-import BulkUploadPage from './pages/admin/BulkUploadPage';
 import EditStorageBoxPage from './pages/admin/EditStorageBoxPage';
 import DeleteStorageBoxPage from './pages/admin/DeleteStorageBoxPage';
 import ManageMedicinesPage from './pages/admin/ManageMedicinesPage';
@@ -35,7 +34,6 @@ const PAGE_LABELS = {
   selected: 'Selected Products',
   'admin-dashboard': 'Admin Dashboard',
   'admin-add-box': 'Add Storage Box',
-  'admin-bulk-upload': 'Bulk Image Upload',
   'admin-edit-box': 'Edit Storage Box',
   'admin-delete-box': 'Delete Storage Box',
   'admin-manage-medicines': 'Manage Medicines',
@@ -287,12 +285,6 @@ export default function App() {
           {adminUnlocked && activePage === 'admin-add-box' && (
             <AddStorageBoxPage
               dataVersion={dataVersion}
-              onDataChanged={refreshData}
-            />
-          )}
-
-          {adminUnlocked && activePage === 'admin-bulk-upload' && (
-            <BulkUploadPage
               onDataChanged={refreshData}
             />
           )}

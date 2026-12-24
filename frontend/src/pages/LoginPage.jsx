@@ -81,17 +81,22 @@ export default function LoginPage({ onLoginSuccess }) {
                 <Lock size={18} className="password-leading-icon" aria-hidden="true" />
                 <input
                   id="shop-password"
-                  name="shop-access-code"
-                  type={showPassword ? 'text' : 'password'}
+                  name="mm_entry_field"
+                  type="text"
                   data-no-uppercase="true"
-                  className="input password-input"
+                  data-lpignore="true"
+                  data-form-type="other"
+                  className={`input password-input ${showPassword ? '' : 'password-masked'}`}
                   placeholder="Enter password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (error) setError('');
                   }}
-                  autoComplete="new-password"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                   autoFocus
                 />
                 <button

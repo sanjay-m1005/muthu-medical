@@ -139,6 +139,16 @@
   background: #ffffff;
 }
 
+.password-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
+.password-input::-ms-reveal,
+.password-input::-ms-clear {
+  display: none;
+}
+
 .password-toggle-btn {
   position: absolute;
   right: 8px;

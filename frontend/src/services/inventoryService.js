@@ -303,36 +303,6 @@ export async function deleteStorageBox(boxId) {
   }
 }
 
-export async function uploadBulkBoxImage({
-  boxName,
-  imageFile,
-  originalFileSizeBytes = null,
-  duplicatePolicy = 'skip',
-  signal = undefined,
-}) {
-  try {
-    const formData = new FormData();
-    formData.append('boxName', boxName.trim().toUpperCase());
-    formData.append('image', imageFile);
-    formData.append('duplicatePolicy', duplicatePolicy);
-    if (Number.isFinite(originalFileSizeBytes) && originalFileSizeBytes > 0) {
-      formData.append('originalFileSizeBytes', String(Math.round(originalFileSizeBytes)));
-    }
-
-    const res = await apiFetch(
-      '/api/storage-boxes/bulk-image',
-      { method: 'POST', body: formData, signal },
-      { useAdminToken: true }
-    );
-    return { ok: true, status: res.status || 'created', message: res.message, box: res.box };
-  } catch (err) {
-    if (err.status === 409) {
-      return { ok: false, skipped: true, status: 'skipped', error: err.message };
-    }
-    return { ok: false, skipped: false, status: 'failed', error: err.message || 'Upload failed.' };
-  }
-}
-
 /* ---------------- MEDICINES ---------------- */
 export async function searchMedicines(query = '', categoryId = '', limit = 150, filters = {}) {
   const params = new URLSearchParams();

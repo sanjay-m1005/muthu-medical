@@ -4,7 +4,6 @@ import {
   Pill,
   Tags,
   PackagePlus,
-  UploadCloud,
   PackageCheck,
   Trash2,
   TableProperties,
@@ -44,12 +43,6 @@ export default function AdminDashboardPage({
       title: 'Add Storage Box',
       desc: 'Upload 1 box photo and add multiple medicines using + Next Table.',
       icon: PackagePlus,
-    },
-    {
-      key: 'admin-bulk-upload',
-      title: 'Bulk Image Upload',
-      desc: 'Upload 1,000+ storage box photos in batches with auto-compression & retry.',
-      icon: UploadCloud,
     },
     {
       key: 'admin-edit-box',
