@@ -19,9 +19,10 @@ public class MedicinesController : ControllerBase
         _db = db;
     }
 
-    // GET /api/medicines/suggest?q=DOL&categoryId=&limit=20
-    // Smart live recommendations: NEVER merges duplicate names across categories.
-    // Ranking: 0) MedicineName prefix match, 1) MedicineName partial match, 2) Combination/Brand match.
+    // GET /api/medicines/suggest?q=A&categoryId=&limit=20
+    // Strict prefix recommendations: typing "A" returns ONLY medicines starting with "A";
+    // typing "AM" returns ONLY medicines starting with "AM".
+    // NEVER merges duplicate names across categories.
     [HttpGet("suggest")]
     public async Task<ActionResult<List<MedicineDto>>> Suggest(
         [FromQuery] string? q,
@@ -43,19 +44,11 @@ public class MedicinesController : ControllerBase
             query = query.Where(m => m.CategoryId == categoryId.Value);
         }
 
-        // Case-insensitive SQL Server lookup across name, combination, and brand
-        query = query.Where(m =>
-            m.MedicineName.Contains(term) ||
-            m.Combination.Contains(term) ||
-            m.BrandName.Contains(term));
+        // Strict prefix match (case-insensitive via SQL Server collation)
+        query = query.Where(m => m.MedicineName.StartsWith(term));
 
         var matches = await query
-            .OrderBy(m => m.MedicineName.StartsWith(term)
-                ? 0
-                : m.MedicineName.Contains(term)
-                    ? 1
-                    : 2)
-            .ThenBy(m => m.MedicineName)
+            .OrderBy(m => m.MedicineName)
             .ThenBy(m => m.Category.CategoryName)
             .Take(take)
             .Select(m => new MedicineDto(
@@ -79,7 +72,7 @@ public class MedicinesController : ControllerBase
     }
 
     // GET /api/medicines/suggest-combinations?q=PARA&limit=20
-    // Returns ONLY distinct matching combination strings from SQL Server (never medicine names).
+    // Strict prefix match: returns ONLY distinct combinations STARTING with the typed letters.
     [HttpGet("suggest-combinations")]
     public async Task<ActionResult<List<string>>> SuggestCombinations(
         [FromQuery] string? q,
@@ -91,17 +84,16 @@ public class MedicinesController : ControllerBase
         var take = Math.Clamp(limit, 1, 50);
         var values = await _db.Medicines
             .AsNoTracking()
-            .Where(m => m.Combination != "" && m.Combination.Contains(term))
+            .Where(m => m.Combination != "" && m.Combination.StartsWith(term))
             .Select(m => m.Combination)
             .Distinct()
             .ToListAsync();
 
         var ranked = values
             .Select(v => v.Trim().ToUpperInvariant())
-            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Where(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             .Distinct()
-            .OrderBy(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(v => v)
+            .OrderBy(v => v)
             .Take(take)
             .ToList();
 
@@ -109,7 +101,7 @@ public class MedicinesController : ControllerBase
     }
 
     // GET /api/medicines/suggest-purposes?q=FEV&limit=20
-    // Returns ONLY distinct matching purpose strings from SQL Server (never medicine names).
+    // Strict prefix match: returns ONLY distinct purposes STARTING with the typed letters.
     [HttpGet("suggest-purposes")]
     public async Task<ActionResult<List<string>>> SuggestPurposes(
         [FromQuery] string? q,
@@ -121,17 +113,16 @@ public class MedicinesController : ControllerBase
         var take = Math.Clamp(limit, 1, 50);
         var values = await _db.Medicines
             .AsNoTracking()
-            .Where(m => m.Purpose != "" && m.Purpose.Contains(term))
+            .Where(m => m.Purpose != "" && m.Purpose.StartsWith(term))
             .Select(m => m.Purpose)
             .Distinct()
             .ToListAsync();
 
         var ranked = values
             .Select(v => v.Trim().ToUpperInvariant())
-            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Where(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             .Distinct()
-            .OrderBy(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(v => v)
+            .OrderBy(v => v)
             .Take(take)
             .ToList();
 
@@ -164,17 +155,17 @@ public class MedicinesController : ControllerBase
         if (!string.IsNullOrWhiteSpace(name))
         {
             var term = name.Trim().ToUpperInvariant();
-            query = query.Where(m => m.MedicineName.Contains(term));
+            query = query.Where(m => m.MedicineName.StartsWith(term));
         }
         else if (!string.IsNullOrWhiteSpace(combination))
         {
             var term = combination.Trim().ToUpperInvariant();
-            query = query.Where(m => m.Combination.Contains(term));
+            query = query.Where(m => m.Combination.StartsWith(term));
         }
         else if (!string.IsNullOrWhiteSpace(purpose))
         {
             var term = purpose.Trim().ToUpperInvariant();
-            query = query.Where(m => m.Purpose.Contains(term));
+            query = query.Where(m => m.Purpose.StartsWith(term));
         }
         else if (!string.IsNullOrWhiteSpace(q))
         {
