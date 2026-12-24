@@ -39,9 +39,21 @@
 }
 
 @media (max-width: 680px) {
+  .search-controls-card {
+    padding: 14px;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
   .search-single-bar-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 12px;
+  }
+
+  .search-field-grow {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .search-inline-controls {

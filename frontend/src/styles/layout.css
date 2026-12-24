@@ -34,6 +34,8 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .mobile-menu-btn {
@@ -59,6 +61,7 @@
 
 .topbar-title-group {
   min-width: 0;
+  overflow: hidden;
 }
 
 .topbar-title {
@@ -67,12 +70,16 @@
   color: var(--primary-dark);
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-page-label {
   font-size: 0.78rem;
   color: var(--text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar-actions {
@@ -150,7 +157,7 @@
   }
 
   .app-content {
-    padding: 16px;
+    padding: 16px 14px 96px;
   }
 
   .hide-sm {
@@ -163,5 +170,44 @@
     inset: 0;
     background: rgba(11, 29, 27, 0.45);
     z-index: 60;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .topbar-left {
+    gap: 8px;
+  }
+
+  .topbar-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .view-selected-btn {
+    padding: 6px 10px;
+    gap: 5px;
+    font-size: 0.84rem;
+  }
+
+  .view-count-pill {
+    min-width: 20px;
+    height: 20px;
+    font-size: 0.72rem;
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-title-group {
+    display: none;
   }
 }
