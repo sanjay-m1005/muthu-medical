@@ -64,13 +64,14 @@ export default function LoginPage({ onLoginSuccess }) {
             <p className="login-subtitle">Medicine Inventory &amp; Product Finder</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="login-form" noValidate>
+          <form onSubmit={handleSubmit} className="login-form" autoComplete="off" noValidate>
             <div className="field">
               <label htmlFor="shop-password">Shop Password</label>
               <div className="password-input-wrap">
                 <Lock size={18} className="password-leading-icon" aria-hidden="true" />
                 <input
                   id="shop-password"
+                  name="shop-access-code"
                   type={showPassword ? 'text' : 'password'}
                   data-no-uppercase="true"
                   className="input password-input"
@@ -80,7 +81,7 @@ export default function LoginPage({ onLoginSuccess }) {
                     setPassword(e.target.value);
                     if (error) setError('');
                   }}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   autoFocus
                 />
                 <button
