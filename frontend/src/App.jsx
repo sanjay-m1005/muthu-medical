@@ -105,10 +105,34 @@ export default function App() {
     setApiError('');
   }, []);
 
-  const refreshData = useCallback(async () => {
+  const refreshData = useCallback(async ({ checkForAppUpdate = false } = {}) => {
     if (!isLoggedIn()) return;
     setIsRefreshing(true);
     try {
+      // When the user clicks the topbar Refresh button, check if Vercel has a newer build
+      // and reload automatically so code updates appear without closing/reopening the app.
+      if (checkForAppUpdate && typeof window !== 'undefined') {
+        try {
+          const currentScript = document
+            .querySelector('script[type="module"][src*="/assets/"]')
+            ?.getAttribute('src');
+          if (currentScript) {
+            const resp = await fetch(`/?mm_v=${Date.now()}`, { cache: 'no-store' });
+            if (resp.ok) {
+              const html = await resp.text();
+              const match = html.match(/src="(\/assets\/[^"]+\.js)"/);
+              const latestScript = match?.[1];
+              if (latestScript && latestScript !== currentScript) {
+                window.location.reload();
+                return;
+              }
+            }
+          }
+        } catch {
+          // Ignore update-check failure and still refresh live cloud data below
+        }
+      }
+
       setApiError('');
       const [freshStats, freshSettings] = await Promise.all([
         fetchDashboardStats(),
@@ -241,10 +265,10 @@ export default function App() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={refreshData}
+              onClick={() => refreshData({ checkForAppUpdate: true })}
               disabled={isRefreshing}
-              title="Refresh latest inventory & images from cloud"
-              aria-label="Refresh latest data"
+              title="Refresh latest updates, inventory & images"
+              aria-label="Refresh latest data and updates"
             >
               <RefreshCw size={16} className={isRefreshing ? 'spin' : ''} />
               <span className="hide-sm">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
