@@ -201,6 +201,95 @@ public class MedicinesController : ControllerBase
         return Ok(results);
     }
 
+    // GET /api/medicines/references?medicineId=5&limit=100
+    // Finds alternative medicines sharing the same exact combination OR active ingredient words
+    // (e.g. DOLO 650 "Paracetamol 650 mg" -> TAZLOC/CROCIN/FLUCOLD containing "Paracetamol").
+    [HttpGet("references")]
+    public async Task<ActionResult<ReferenceResponseDto>> GetReferences(
+        [FromQuery] int medicineId,
+        [FromQuery] int limit = 100)
+    {
+        var source = await _db.Medicines
+            .AsNoTracking()
+            .Include(m => m.StorageBox)
+            .Include(m => m.Category)
+            .FirstOrDefaultAsync(m => m.MedicineId == medicineId);
+
+        if (source == null)
+            return NotFound(new { message = "Medicine not found." });
+
+        var sourceDto = new MedicineDto(
+            source.MedicineId, source.MedicineName, source.BoxId, source.StorageBox.BoxName,
+            source.StorageBox.BoxImagePath, source.CategoryId, source.Category.CategoryName,
+            source.BrandName, source.Combination, source.Purpose, source.Quantity,
+            source.CreatedDate, source.UpdatedDate);
+
+        var rawCombo = (source.Combination ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(rawCombo))
+        {
+            return Ok(new ReferenceResponseDto(sourceDto, string.Empty, new List<string>(), new List<ReferenceMatchDto>()));
+        }
+
+        // Extract meaningful active ingredient keywords (ignore strengths/units like 500, MG, ML, IP)
+        var ignoreTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MG", "ML", "MCG", "GM", "G", "KG", "IU", "USP", "IP", "BP", "W", "V", "HCL",
+            "SODIUM", "POTASSIUM", "CALCIUM", "SULPHATE", "SULFATE", "HYDROCHLORIDE",
+            "ACID", "TAB", "TABLET", "TABLETS", "CAP", "CAPSULE", "SYRUP", "DROPS",
+            "CREAM", "OINTMENT", "GEL", "SOLUTION", "SUSPENSION", "ORAL", "AND", "WITH", "PLUS"
+        };
+
+        var ingredients = System.Text.RegularExpressions.Regex
+            .Split(rawCombo, @"[\+\,\/\&\(\)\-\s]+")
+            .Select(t => t.Trim())
+            .Where(t => t.Length >= 3 && t.Any(char.IsLetter) && !ignoreTokens.Contains(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (ingredients.Count == 0)
+        {
+            ingredients = new List<string> { rawCombo };
+        }
+
+        var take = Math.Clamp(limit, 1, 200);
+
+        // Fetch medicines with a combination and match in C# so multi-ingredient matching
+        // is guaranteed translation-safe on every SQL Server / EF Core version.
+        var allCandidates = await _db.Medicines
+            .AsNoTracking()
+            .Include(m => m.StorageBox)
+            .Include(m => m.Category)
+            .Where(m => m.MedicineId != source.MedicineId && m.Combination != "")
+            .ToListAsync();
+
+        var ranked = allCandidates
+            .Select(m =>
+            {
+                var candCombo = (m.Combination ?? string.Empty).Trim().ToUpperInvariant();
+                var isExact = string.Equals(candCombo, rawCombo, StringComparison.OrdinalIgnoreCase);
+                var matchedCount = ingredients.Count(ing => candCombo.Contains(ing, StringComparison.OrdinalIgnoreCase));
+                return new
+                {
+                    Dto = new MedicineDto(
+                        m.MedicineId, m.MedicineName, m.BoxId, m.StorageBox.BoxName,
+                        m.StorageBox.BoxImagePath, m.CategoryId, m.Category.CategoryName,
+                        m.BrandName, m.Combination ?? string.Empty, m.Purpose, m.Quantity,
+                        m.CreatedDate, m.UpdatedDate),
+                    IsExact = isExact,
+                    MatchedCount = matchedCount,
+                };
+            })
+            .Where(x => x.IsExact || x.MatchedCount > 0)
+            .OrderByDescending(x => x.IsExact)
+            .ThenByDescending(x => x.MatchedCount)
+            .ThenBy(x => x.Dto.MedicineName)
+            .Take(take)
+            .Select(x => new ReferenceMatchDto(x.Dto, x.IsExact ? "exact" : "ingredient"))
+            .ToList();
+
+        return Ok(new ReferenceResponseDto(sourceDto, rawCombo, ingredients, ranked));
+    }
+
     // GET /api/medicines/by-ids?ids=1,2,3 — Used by Selected Products View Page
     [HttpGet("by-ids")]
     public async Task<ActionResult<List<MedicineDto>>> GetByIds([FromQuery] string ids)

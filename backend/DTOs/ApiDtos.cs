@@ -95,6 +95,19 @@ public record UpdateMedicineRequest(
     string? Quantity
 );
 
+/* -------- Medicine Combination Reference / Alternatives -------- */
+public record ReferenceMatchDto(
+    MedicineDto Medicine,
+    string MatchType // "exact" | "ingredient"
+);
+
+public record ReferenceResponseDto(
+    MedicineDto SourceMedicine,
+    string Combination,
+    List<string> Ingredients,
+    List<ReferenceMatchDto> Matches
+);
+
 /* -------- Site Branding Settings -------- */
 public record SiteSettingsDto(
     string ShopName,

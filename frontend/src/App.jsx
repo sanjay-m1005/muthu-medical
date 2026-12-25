@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import SearchPage from './pages/SearchPage';
 import SelectedViewPage from './pages/SelectedViewPage';
+import ReferencePage from './pages/ReferencePage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AddStorageBoxPage from './pages/admin/AddStorageBoxPage';
 import EditStorageBoxPage from './pages/admin/EditStorageBoxPage';
@@ -35,6 +36,7 @@ const PAGE_LABELS = {
   search: 'Medicine Search',
   'search-combination': 'Search by Combination',
   'search-purpose': 'Search by Purpose',
+  reference: 'Reference Alternatives',
   selected: 'Selected Products',
   'admin-dashboard': 'Admin Dashboard',
   'admin-add-box': 'Add Storage Box',
@@ -61,6 +63,8 @@ export default function App() {
   });
   const [selectedIds, setSelectedIds] = useState(() => getSelectedIds());
   const [searchSeed, setSearchSeed] = useState({ query: '', categoryId: '', stamp: 0 });
+  const [referenceSource, setReferenceSource] = useState(null);
+  const [referenceReturnPage, setReferenceReturnPage] = useState('search');
   const [dataVersion, setDataVersion] = useState(0);
   const [siteSettings, setSiteSettings] = useState(() => getCachedSiteSettings());
 
@@ -290,6 +294,22 @@ export default function App() {
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}
               onOpenViewPage={() => navigate('selected')}
+              onOpenReference={(item) => {
+                setReferenceReturnPage(activePage);
+                setReferenceSource(item);
+                navigate('reference');
+              }}
+            />
+          )}
+
+          {activePage === 'reference' && referenceSource && (
+            <ReferencePage
+              sourceMedicine={referenceSource}
+              selectedIds={selectedIds}
+              dataVersion={dataVersion}
+              onToggleSelect={handleToggleSelect}
+              onOpenViewPage={() => navigate('selected')}
+              onBack={() => navigate(referenceReturnPage || 'search')}
             />
           )}
 

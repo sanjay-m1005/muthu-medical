@@ -356,6 +356,10 @@ export async function fetchMedicinesByIds(ids = []) {
   return apiFetch(`/api/medicines/by-ids?ids=${cleanIds.join(',')}`);
 }
 
+export async function fetchMedicineReferences(medicineId, limit = 100) {
+  return apiFetch(`/api/medicines/references?medicineId=${encodeURIComponent(medicineId)}&limit=${limit}`);
+}
+
 export async function addMedicineToBox(boxId, entry) {
   try {
     const med = await apiFetch(

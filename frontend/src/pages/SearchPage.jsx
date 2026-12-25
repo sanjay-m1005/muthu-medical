@@ -9,6 +9,7 @@ import {
   Check,
   Eye,
   RotateCcw,
+  ArrowRightLeft,
 } from 'lucide-react';
 import {
   fetchCategories,
@@ -62,6 +63,7 @@ export default function SearchPage({
   selectedIds,
   onToggleSelect,
   onOpenViewPage,
+  onOpenReference,
 }) {
   // Single clean search bar tailored to the selected sidebar section
   const [nameQuery, setNameQuery] = useState(() =>
@@ -965,20 +967,40 @@ export default function SearchPage({
                 </div>
 
                 <div className="result-footer">
-                  <span style={{ fontSize: '0.86rem', color: 'var(--primary-dark)', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--primary-dark)', fontWeight: 700 }}>
                     Click for Box Photo &amp; Details
                   </span>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${isSelected ? 'btn-accent' : 'btn-secondary'}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleSelect(item.medicineId);
-                    }}
-                  >
-                    {isSelected ? <Check size={15} /> : <Plus size={15} />}
-                    <span>{isSelected ? 'Selected' : 'Select'}</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    {onOpenReference && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        title={
+                          item.combination
+                            ? `Find alternatives matching ${item.combination}`
+                            : 'No combination saved for reference'
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenReference(item);
+                        }}
+                      >
+                        <ArrowRightLeft size={14} />
+                        <span>Refer</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${isSelected ? 'btn-accent' : 'btn-secondary'}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSelect(item.medicineId);
+                      }}
+                    >
+                      {isSelected ? <Check size={15} /> : <Plus size={15} />}
+                      <span>{isSelected ? 'Selected' : 'Select'}</span>
+                    </button>
+                  </div>
                 </div>
               </article>
             );
