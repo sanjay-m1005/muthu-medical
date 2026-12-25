@@ -13,6 +13,7 @@ import {
   fetchCategories,
 } from '../../services/inventoryService';
 import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
+import CombinationAutocomplete from '../../components/CombinationAutocomplete';
 import './admin.css';
 
 function createEmptyEntry(defaultCategoryId) {
@@ -360,13 +361,11 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
             <div className="form-grid-3">
               <div className="field">
                 <label>Combination / Composition</label>
-                <input
-                  type="text"
-                  className="input"
+                <CombinationAutocomplete
                   placeholder="e.g., Telmisartan 40 mg"
                   value={entry.combination}
-                  onChange={(e) =>
-                    updateEntry(entry.localId, 'combination', e.target.value)
+                  onChange={(next) =>
+                    updateEntry(entry.localId, 'combination', next)
                   }
                 />
               </div>

@@ -20,6 +20,7 @@ import {
   updateStorageBox,
 } from '../../services/inventoryService';
 import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
+import CombinationAutocomplete from '../../components/CombinationAutocomplete';
 import './admin.css';
 
 export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
@@ -317,11 +318,9 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
             <div className="form-grid-3" style={{ marginBottom: 14 }}>
               <div className="field">
                 <label>Combination</label>
-                <input
-                  type="text"
-                  className="input"
+                <CombinationAutocomplete
                   value={newMed.combination}
-                  onChange={(e) => setNewMed({ ...newMed, combination: e.target.value.toUpperCase() })}
+                  onChange={(next) => setNewMed({ ...newMed, combination: next })}
                 />
               </div>
               <div className="field">
@@ -423,11 +422,10 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                   <div className="form-grid-3">
                     <div className="field">
                       <label>Combination</label>
-                      <input
-                        className="input"
+                      <CombinationAutocomplete
                         value={draft.combination || ''}
-                        onChange={(e) =>
-                          handleDraftChange(med.medicineId, 'combination', e.target.value)
+                        onChange={(next) =>
+                          handleDraftChange(med.medicineId, 'combination', next)
                         }
                       />
                     </div>

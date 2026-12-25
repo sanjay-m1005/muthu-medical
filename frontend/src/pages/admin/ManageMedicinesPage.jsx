@@ -7,6 +7,7 @@ import {
   searchMedicines,
   updateMedicine,
 } from '../../services/inventoryService';
+import CombinationAutocomplete from '../../components/CombinationAutocomplete';
 import './admin.css';
 
 export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
@@ -244,10 +245,9 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
               <div className="form-grid-2">
                 <div className="field">
                   <label>Combination / Composition</label>
-                  <input
-                    className="input"
+                  <CombinationAutocomplete
                     value={editing.combination || ''}
-                    onChange={(e) => setEditing({ ...editing, combination: e.target.value.toUpperCase() })}
+                    onChange={(next) => setEditing({ ...editing, combination: next })}
                   />
                 </div>
                 <div className="field">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Menu, Eye, KeyRound, LogOut, AlertCircle } from 'lucide-react';
+import { Menu, Eye, KeyRound, LogOut, AlertCircle, RefreshCw } from 'lucide-react';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import SearchPage from './pages/SearchPage';
@@ -66,6 +66,7 @@ export default function App() {
   const [referenceSource, setReferenceSource] = useState(null);
   const [referenceReturnPage, setReferenceReturnPage] = useState('search');
   const [dataVersion, setDataVersion] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [siteSettings, setSiteSettings] = useState(() => getCachedSiteSettings());
 
   const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
@@ -100,10 +101,15 @@ export default function App() {
 
   const refreshData = useCallback(async () => {
     if (!isLoggedIn()) return;
+    setIsRefreshing(true);
     try {
       setApiError('');
-      const freshStats = await fetchDashboardStats();
+      const [freshStats, freshSettings] = await Promise.all([
+        fetchDashboardStats(),
+        fetchSiteSettings().catch(() => null),
+      ]);
       setStats(freshStats);
+      if (freshSettings) setSiteSettings(freshSettings);
 
       // Prune stale/orphaned selected IDs whose medicines were removed from SQL Server
       const storedIds = getSelectedIds();
@@ -126,6 +132,8 @@ export default function App() {
           err.message || 'Cannot connect to backend API. Ensure ASP.NET Core server is running on port 5296.'
         );
       }
+    } finally {
+      setIsRefreshing(false);
     }
   }, [handleLogout]);
 
@@ -224,6 +232,18 @@ export default function App() {
           </div>
 
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={refreshData}
+              disabled={isRefreshing}
+              title="Refresh latest inventory & images from cloud"
+              aria-label="Refresh latest data"
+            >
+              <RefreshCw size={16} className={isRefreshing ? 'spin' : ''} />
+              <span className="hide-sm">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+
             <button
               type="button"
               className="btn btn-primary btn-sm view-selected-btn"
