@@ -30,6 +30,17 @@ public static class DbInitializer
             await db.SaveChangesAsync();
         }
 
+        // 1b. Seed default SiteSettings row (single-row branding config)
+        if (!await db.SiteSettings.AnyAsync())
+        {
+            db.SiteSettings.Add(new SiteSetting
+            {
+                ShopName = "MUTHU MEDICAL",
+                UpdatedDate = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+
         // 2. Seed all 18 required categories (including Lotion & Tonic) with realistic studio photos
         if (!await db.Categories.AnyAsync())
         {

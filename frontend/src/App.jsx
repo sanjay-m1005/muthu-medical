@@ -10,6 +10,7 @@ import EditStorageBoxPage from './pages/admin/EditStorageBoxPage';
 import DeleteStorageBoxPage from './pages/admin/DeleteStorageBoxPage';
 import ManageMedicinesPage from './pages/admin/ManageMedicinesPage';
 import ManageCategoriesPage from './pages/admin/ManageCategoriesPage';
+import PersonalEditPage from './pages/admin/PersonalEditPage';
 import Sidebar from './components/Sidebar';
 import ChangePasswordModal from './components/ChangePasswordModal';
 import MedicalChatbot from './components/MedicalChatbot';
@@ -23,6 +24,9 @@ import {
   fetchMedicinesByIds,
   getSelectedIds,
   saveSelectedIds,
+  getCachedSiteSettings,
+  fetchSiteSettings,
+  resolveImageUrl,
 } from './services/inventoryService';
 import './styles/layout.css';
 
@@ -38,6 +42,7 @@ const PAGE_LABELS = {
   'admin-delete-box': 'Delete Storage Box',
   'admin-manage-medicines': 'Manage Medicines',
   'admin-categories': 'Manage Categories',
+  'admin-personal-edit': 'Personal Edit',
 };
 
 export default function App() {
@@ -57,6 +62,28 @@ export default function App() {
   const [selectedIds, setSelectedIds] = useState(() => getSelectedIds());
   const [searchSeed, setSearchSeed] = useState({ query: '', categoryId: '', stamp: 0 });
   const [dataVersion, setDataVersion] = useState(0);
+  const [siteSettings, setSiteSettings] = useState(() => getCachedSiteSettings());
+
+  const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
+  const logoSrc = siteSettings?.logoImagePath
+    ? resolveImageUrl(siteSettings.logoImagePath)
+    : muruganImg;
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings()
+      .then((fresh) => {
+        if (active && fresh) setSiteSettings(fresh);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = `${shopName} — Medicine Inventory & Product Finder`;
+  }, [shopName]);
 
   const handleLogout = useCallback(() => {
     logoutAll();
@@ -139,6 +166,7 @@ export default function App() {
   if (!authenticated) {
     return (
       <LoginPage
+        siteSettings={siteSettings}
         onLoginSuccess={() => {
           setAuthenticated(true);
           setActivePage('dashboard');
@@ -162,6 +190,7 @@ export default function App() {
           if (activePage.startsWith('admin-')) setActivePage('dashboard');
         }}
         onOpenAdminPasswordChange={() => setPwdModalMode('admin')}
+        siteSettings={siteSettings}
       />
 
       {sidebarOpen && (
@@ -180,9 +209,9 @@ export default function App() {
               <Menu size={22} />
             </button>
             <div className="topbar-brand">
-              <img src={muruganImg} alt="MUTHU MEDICAL" className="topbar-logo" />
+              <img src={logoSrc} alt={shopName} className="topbar-logo" />
               <div className="topbar-title-group">
-                <div className="topbar-title">MUTHU MEDICAL</div>
+                <div className="topbar-title">{shopName}</div>
                 <div className="topbar-page-label">
                   {PAGE_LABELS[activePage] || 'Dashboard'}
                 </div>
@@ -237,6 +266,7 @@ export default function App() {
           {activePage === 'dashboard' && (
             <DashboardPage
               stats={stats}
+              siteSettings={siteSettings}
               onSearchSubmit={handleSearchFromDashboard}
               onSelectCategory={handleCategoryFromDashboard}
             />
@@ -312,6 +342,15 @@ export default function App() {
 
           {adminUnlocked && activePage === 'admin-categories' && (
             <ManageCategoriesPage
+              dataVersion={dataVersion}
+              onDataChanged={refreshData}
+            />
+          )}
+
+          {adminUnlocked && activePage === 'admin-personal-edit' && (
+            <PersonalEditPage
+              siteSettings={siteSettings}
+              onSettingsChanged={setSiteSettings}
               dataVersion={dataVersion}
               onDataChanged={refreshData}
             />

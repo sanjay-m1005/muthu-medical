@@ -95,6 +95,16 @@ public record UpdateMedicineRequest(
     string? Quantity
 );
 
+/* -------- Site Branding Settings -------- */
+public record SiteSettingsDto(
+    string ShopName,
+    string? LogoImagePath,
+    string? LoginBackgroundPath,
+    DateTime UpdatedDate
+);
+
+public record UpdateShopNameRequest([Required, MaxLength(120)] string ShopName);
+
 /* -------- Chatbot -------- */
 public record ChatRequest([Required] string Message);
 

@@ -14,6 +14,7 @@ import {
   Trash2,
   TableProperties,
   Tags,
+  Palette,
   KeyRound,
   Lock,
   Eye,
@@ -21,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
-import { unlockAdminWithPassword } from '../services/inventoryService';
+import { resolveImageUrl, unlockAdminWithPassword } from '../services/inventoryService';
 import './Sidebar.css';
 
 const ADMIN_ITEMS = [
@@ -31,6 +32,7 @@ const ADMIN_ITEMS = [
   { key: 'admin-delete-box', label: 'Delete Storage Box', icon: Trash2 },
   { key: 'admin-manage-medicines', label: 'Manage Medicines', icon: TableProperties },
   { key: 'admin-categories', label: 'Manage Categories', icon: Tags },
+  { key: 'admin-personal-edit', label: 'Personal Edit', icon: Palette },
   { key: 'admin-change-password', label: 'Change Admin Password', icon: KeyRound },
 ];
 
@@ -43,7 +45,12 @@ export default function Sidebar({
   onUnlockAdmin,
   onLockAdmin,
   onOpenAdminPasswordChange,
+  siteSettings,
 }) {
+  const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
+  const logoSrc = siteSettings?.logoImagePath
+    ? resolveImageUrl(siteSettings.logoImagePath)
+    : muruganImg;
   const [showAdminPrompt, setShowAdminPrompt] = useState(false);
   const [adminExpanded, setAdminExpanded] = useState(false);
   const [adminPwd, setAdminPwd] = useState('');
@@ -93,10 +100,10 @@ export default function Sidebar({
     <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-header">
         <div className="sidebar-logo-ring">
-          <img src={muruganImg} alt="MUTHU MEDICAL" className="sidebar-logo" />
+          <img src={logoSrc} alt={shopName} className="sidebar-logo" />
         </div>
         <div className="sidebar-brand-text">
-          <div className="sidebar-brand-name">MUTHU MEDICAL</div>
+          <div className="sidebar-brand-name">{shopName}</div>
           <div className="sidebar-brand-sub">Inventory &amp; Finder</div>
         </div>
         <button

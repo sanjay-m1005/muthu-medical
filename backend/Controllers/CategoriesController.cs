@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MuthuMedical.Api.Data;
 using MuthuMedical.Api.DTOs;
 using MuthuMedical.Api.Models;
+using MuthuMedical.Api.Services;
 
 namespace MuthuMedical.Api.Controllers;
 
@@ -13,10 +14,12 @@ namespace MuthuMedical.Api.Controllers;
 public class CategoriesController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly ImageStorageService _images;
 
-    public CategoriesController(AppDbContext db)
+    public CategoriesController(AppDbContext db, ImageStorageService images)
     {
         _db = db;
+        _images = images;
     }
 
     [HttpGet]
@@ -83,6 +86,56 @@ public class CategoriesController : ControllerBase
         await _db.SaveChangesAsync();
 
         var count = await _db.Medicines.CountAsync(m => m.CategoryId == id);
+        return Ok(new CategoryDto(cat.CategoryId, cat.CategoryName, cat.ImagePath, count));
+    }
+
+    // PUT /api/categories/{id}/image — Admin only (uploads custom category image to Cloudinary)
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{id:int}/image")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<ActionResult<CategoryDto>> UpdateImage(
+        int id,
+        [FromForm] IFormFile image,
+        CancellationToken ct)
+    {
+        var cat = await _db.Categories.FindAsync(new object[] { id }, ct);
+        if (cat == null) return NotFound(new { message = "Category not found." });
+
+        StoredImageResult uploaded;
+        try
+        {
+            uploaded = await _images.SaveBoxImageWithMetadataAsync(image, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+
+        var oldUrl = cat.ImagePath;
+        var oldPublicId = cat.ImagePublicId;
+
+        cat.ImagePath = uploaded.Url;
+        cat.ImagePublicId = uploaded.PublicId;
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            await _images.TryDeleteBoxImageAsync(uploaded.Url, uploaded.PublicId, ct);
+            throw;
+        }
+
+        // Safely clean up only previously uploaded custom cloud/upload photos (never static /categories/*.jpg)
+        if (!string.IsNullOrWhiteSpace(oldPublicId) ||
+            oldUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase) ||
+            oldUrl.StartsWith("/uploads/boxes/", StringComparison.OrdinalIgnoreCase))
+        {
+            await _images.TryDeleteBoxImageAsync(oldUrl, oldPublicId, ct);
+        }
+
+        var count = await _db.Medicines.CountAsync(m => m.CategoryId == id, ct);
         return Ok(new CategoryDto(cat.CategoryId, cat.CategoryName, cat.ImagePath, count));
     }
 

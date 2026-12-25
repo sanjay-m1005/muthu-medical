@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { Search, Package, Pill, Tags } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
+import { resolveImageUrl } from '../services/inventoryService';
 import { getCategoryStyle } from '../utils/categoryColors';
 import './DashboardPage.css';
 
-export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory }) {
+export default function DashboardPage({ stats, siteSettings, onSearchSubmit, onSelectCategory }) {
   const [query, setQuery] = useState('');
+  const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
+  const logoSrc = siteSettings?.logoImagePath
+    ? resolveImageUrl(siteSettings.logoImagePath)
+    : muruganImg;
 
   function handleSearch(e) {
     e.preventDefault();
@@ -18,10 +23,10 @@ export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory 
       <section className="dashboard-hero">
         <div className="hero-brand">
           <div className="hero-logo-wrap">
-            <img src={muruganImg} alt="MUTHU MEDICAL Logo" className="hero-logo" />
+            <img src={logoSrc} alt={`${shopName} Logo`} className="hero-logo" />
           </div>
           <div>
-            <h1 className="hero-title">MUTHU MEDICAL</h1>
+            <h1 className="hero-title">{shopName}</h1>
             <p className="hero-subtitle">
               Search medicines quickly &amp; locate the exact storage box
             </p>
@@ -109,7 +114,7 @@ export default function DashboardPage({ stats, onSearchSubmit, onSelectCategory 
               >
                 <div className="category-img-wrap">
                   <img
-                    src={cat.imagePath}
+                    src={resolveImageUrl(cat.imagePath)}
                     alt={cat.name}
                     className="category-img"
                     loading="lazy"

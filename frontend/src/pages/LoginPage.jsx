@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
-import { loginWithPassword, warmUpApi } from '../services/inventoryService';
+import { loginWithPassword, resolveImageUrl, warmUpApi } from '../services/inventoryService';
 import './LoginPage.css';
 
-export default function LoginPage({ onLoginSuccess }) {
+export default function LoginPage({ onLoginSuccess, siteSettings }) {
+  const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
+  const logoSrc = siteSettings?.logoImagePath
+    ? resolveImageUrl(siteSettings.logoImagePath)
+    : muruganImg;
+  const bgSrc = siteSettings?.loginBackgroundPath
+    ? resolveImageUrl(siteSettings.loginBackgroundPath)
+    : muruganImg;
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -49,28 +56,28 @@ export default function LoginPage({ onLoginSuccess }) {
     <div className="login-page">
       {/* Ambient full-screen background using the exact uploaded Murugan image */}
       <img
-        src={muruganImg}
+        src={bgSrc}
         alt=""
         aria-hidden="true"
         className="login-bg-ambient"
       />
-      {/* Crisp full-height Murugan portrait background layer */}
+      {/* Crisp full-height portrait background layer */}
       <div className="login-bg-portrait-wrap" aria-hidden="true">
         <img
-          src={muruganImg}
-          alt="Lord Murugan"
+          src={bgSrc}
+          alt={shopName}
           className="login-bg-portrait"
         />
       </div>
       <div className="login-bg-overlay" aria-hidden="true" />
 
       <main className="login-content">
-        <section className="login-card" aria-label="MUTHU MEDICAL Login">
+        <section className="login-card" aria-label={`${shopName} Login`}>
           <div className="login-brand">
             <div className="login-avatar-ring">
-              <img src={muruganImg} alt="MUTHU MEDICAL Logo" className="login-avatar" />
+              <img src={logoSrc} alt={`${shopName} Logo`} className="login-avatar" />
             </div>
-            <h1 className="login-title">MUTHU MEDICAL</h1>
+            <h1 className="login-title">{shopName}</h1>
             <p className="login-subtitle">Medicine Inventory &amp; Product Finder</p>
           </div>
 

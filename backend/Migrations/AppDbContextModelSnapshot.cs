@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223185423_AddStorageBoxImageMetadata";
+    public override string LastMigrationId => "20261225095951_AddSiteSettingsAndCategoryPublicId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,6 +47,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("ImagePublicId")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
 
                 b.HasKey("CategoryId");
 
@@ -114,6 +118,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("MedicineName");
 
                 b.ToTable("Medicines");
+            });
+
+        modelBuilder.Entity("MuthuMedical.Api.Models.SiteSetting", b =>
+            {
+                var settingId = b.Property<int>("SettingId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(settingId);
+
+                b.Property<string>("LoginBackgroundPath")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("LoginBackgroundPublicId")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("LogoImagePath")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("LogoPublicId")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ShopName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<DateTime>("UpdatedDate")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("SettingId");
+
+                b.ToTable("SiteSettings");
             });
 
         modelBuilder.Entity("MuthuMedical.Api.Models.StorageBox", b =>

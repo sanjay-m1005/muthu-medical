@@ -442,3 +442,132 @@ export async function queryAssistant(message) {
     body: JSON.stringify({ message }),
   });
 }
+
+/* ---------------- PERSONAL EDIT / SITE BRANDING SETTINGS ---------------- */
+const SETTINGS_CACHE_KEY = 'mm_site_settings_cache_v1';
+
+export const DEFAULT_SITE_SETTINGS = {
+  shopName: 'MUTHU MEDICAL',
+  logoImagePath: null,
+  loginBackgroundPath: null,
+};
+
+export function getCachedSiteSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return { ...DEFAULT_SITE_SETTINGS };
+    const parsed = JSON.parse(raw);
+    return {
+      shopName: parsed?.shopName || 'MUTHU MEDICAL',
+      logoImagePath: parsed?.logoImagePath || null,
+      loginBackgroundPath: parsed?.loginBackgroundPath || null,
+    };
+  } catch {
+    return { ...DEFAULT_SITE_SETTINGS };
+  }
+}
+
+export function saveCachedSiteSettings(settings) {
+  const clean = {
+    shopName: settings?.shopName || 'MUTHU MEDICAL',
+    logoImagePath: settings?.logoImagePath || null,
+    loginBackgroundPath: settings?.loginBackgroundPath || null,
+  };
+  try {
+    localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore storage errors
+  }
+  return clean;
+}
+
+export async function fetchSiteSettings() {
+  const res = await fetch(`${API_BASE}/api/settings`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Could not load site settings.');
+  const data = await res.json();
+  return saveCachedSiteSettings(data);
+}
+
+export async function updateShopName(shopName) {
+  try {
+    const data = await apiFetch(
+      '/api/settings/shop-name',
+      { method: 'PUT', body: JSON.stringify({ shopName: shopName.trim().toUpperCase() }) },
+      { useAdminToken: true }
+    );
+    return { ok: true, settings: saveCachedSiteSettings(data) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function uploadSiteLogo(imageFile) {
+  try {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    const data = await apiFetch(
+      '/api/settings/logo',
+      { method: 'PUT', body: formData },
+      { useAdminToken: true }
+    );
+    return { ok: true, settings: saveCachedSiteSettings(data) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function resetSiteLogo() {
+  try {
+    const data = await apiFetch(
+      '/api/settings/logo',
+      { method: 'DELETE' },
+      { useAdminToken: true }
+    );
+    return { ok: true, settings: saveCachedSiteSettings(data) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function uploadLoginBackground(imageFile) {
+  try {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    const data = await apiFetch(
+      '/api/settings/login-background',
+      { method: 'PUT', body: formData },
+      { useAdminToken: true }
+    );
+    return { ok: true, settings: saveCachedSiteSettings(data) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function resetLoginBackground() {
+  try {
+    const data = await apiFetch(
+      '/api/settings/login-background',
+      { method: 'DELETE' },
+      { useAdminToken: true }
+    );
+    return { ok: true, settings: saveCachedSiteSettings(data) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function updateCategoryImage(categoryId, imageFile) {
+  try {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    const cat = await apiFetch(
+      `/api/categories/${categoryId}/image`,
+      { method: 'PUT', body: formData },
+      { useAdminToken: true }
+    );
+    return { ok: true, category: normalizeCategory(cat) };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}

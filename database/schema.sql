@@ -219,3 +219,41 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225095951_AddSiteSettingsAndCategoryPublicId'
+)
+BEGIN
+    ALTER TABLE [Categories] ADD [ImagePublicId] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225095951_AddSiteSettingsAndCategoryPublicId'
+)
+BEGIN
+    CREATE TABLE [SiteSettings] (
+        [SettingId] int NOT NULL IDENTITY,
+        [ShopName] nvarchar(120) NOT NULL,
+        [LogoImagePath] nvarchar(500) NULL,
+        [LogoPublicId] nvarchar(300) NULL,
+        [LoginBackgroundPath] nvarchar(500) NULL,
+        [LoginBackgroundPublicId] nvarchar(300) NULL,
+        [UpdatedDate] datetime2 NOT NULL,
+        CONSTRAINT [PK_SiteSettings] PRIMARY KEY ([SettingId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261225095951_AddSiteSettingsAndCategoryPublicId'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261225095951_AddSiteSettingsAndCategoryPublicId', N'11.0.1');
+END;
+
+COMMIT;
+GO
+

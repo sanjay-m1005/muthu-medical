@@ -7,6 +7,7 @@ import {
   PackageCheck,
   Trash2,
   TableProperties,
+  Palette,
   KeyRound,
   Cloud,
   RefreshCw,
@@ -68,6 +69,12 @@ export default function AdminDashboardPage({
       title: 'Manage Categories',
       desc: 'Add, rename, view counts, or safely delete product categories.',
       icon: Tags,
+    },
+    {
+      key: 'admin-personal-edit',
+      title: 'Personal Edit',
+      desc: 'Edit shop name, logo, login background photo, and all category images.',
+      icon: Palette,
     },
     {
       key: 'admin-change-password',
