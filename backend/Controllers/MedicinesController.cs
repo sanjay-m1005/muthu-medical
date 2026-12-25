@@ -129,6 +129,94 @@ public class MedicinesController : ControllerBase
         return Ok(ranked);
     }
 
+    // GET /api/medicines/suggest-brands?q=GL&limit=20
+    // Strict prefix match: returns ONLY distinct brand names STARTING with the typed letters.
+    [HttpGet("suggest-brands")]
+    public async Task<ActionResult<List<string>>> SuggestBrands(
+        [FromQuery] string? q,
+        [FromQuery] int limit = 20)
+    {
+        var term = (q ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(term)) return Ok(new List<string>());
+
+        var take = Math.Clamp(limit, 1, 50);
+        var values = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.BrandName != "" && m.BrandName.StartsWith(term))
+            .Select(m => m.BrandName)
+            .Distinct()
+            .ToListAsync();
+
+        var ranked = values
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => v.StartsWith(term, StringComparison.OrdinalIgnoreCase))
+            .Distinct()
+            .OrderBy(v => v)
+            .Take(take)
+            .ToList();
+
+        return Ok(ranked);
+    }
+
+    // GET /api/medicines/directory/products — All products A–Z (name + category only)
+    [HttpGet("directory/products")]
+    public async Task<ActionResult<List<ProductDirectoryItemDto>>> GetProductsDirectory()
+    {
+        var items = await _db.Medicines
+            .AsNoTracking()
+            .Include(m => m.Category)
+            .OrderBy(m => m.MedicineName)
+            .ThenBy(m => m.Category.CategoryName)
+            .Select(m => new ProductDirectoryItemDto(
+                m.MedicineId,
+                m.MedicineName,
+                m.Category.CategoryName
+            ))
+            .ToListAsync();
+
+        return Ok(items);
+    }
+
+    // GET /api/medicines/directory/combinations — Distinct combinations A–Z (shown once each)
+    [HttpGet("directory/combinations")]
+    public async Task<ActionResult<List<string>>> GetCombinationsDirectory()
+    {
+        var values = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.Combination != "")
+            .Select(m => m.Combination)
+            .ToListAsync();
+
+        var list = values
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .OrderBy(v => v)
+            .ToList();
+
+        return Ok(list);
+    }
+
+    // GET /api/medicines/directory/brands — Distinct brands A–Z (shown once each)
+    [HttpGet("directory/brands")]
+    public async Task<ActionResult<List<string>>> GetBrandsDirectory()
+    {
+        var values = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.BrandName != "")
+            .Select(m => m.BrandName)
+            .ToListAsync();
+
+        var list = values
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .OrderBy(v => v)
+            .ToList();
+
+        return Ok(list);
+    }
+
     // GET /api/medicines/search?q=TELMA&name=&combination=&purpose=&categoryId=1&limit=150
     // Supports 3 independent search modes (name, combination, purpose) plus general q fallback.
     [HttpGet("search")]

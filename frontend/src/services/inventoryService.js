@@ -159,6 +159,8 @@ export async function fetchDashboardStats() {
     totalMedicines: data.totalMedicines,
     totalBoxes: data.totalBoxes,
     totalCategories: data.totalCategories,
+    totalCombinations: data.totalCombinations ?? 0,
+    totalBrands: data.totalBrands ?? 0,
     categoriesWithCounts: (data.categories || []).map(normalizeCategory),
   };
 }
@@ -347,6 +349,27 @@ export async function fetchPurposeSuggestions(query = '', limit = 20) {
   params.set('q', q);
   params.set('limit', String(limit));
   return apiFetch(`/api/medicines/suggest-purposes?${params.toString()}`);
+}
+
+export async function fetchBrandSuggestions(query = '', limit = 20) {
+  const q = (query || '').trim().toUpperCase();
+  if (!q) return [];
+  const params = new URLSearchParams();
+  params.set('q', q);
+  params.set('limit', String(limit));
+  return apiFetch(`/api/medicines/suggest-brands?${params.toString()}`);
+}
+
+export async function fetchProductsDirectory() {
+  return apiFetch('/api/medicines/directory/products');
+}
+
+export async function fetchCombinationsDirectory() {
+  return apiFetch('/api/medicines/directory/combinations');
+}
+
+export async function fetchBrandsDirectory() {
+  return apiFetch('/api/medicines/directory/brands');
 }
 
 export async function fetchMedicinesByIds(ids = []) {

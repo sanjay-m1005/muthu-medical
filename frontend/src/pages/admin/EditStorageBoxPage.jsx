@@ -21,6 +21,7 @@ import {
 } from '../../services/inventoryService';
 import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
 import CombinationAutocomplete from '../../components/CombinationAutocomplete';
+import BrandAutocomplete from '../../components/BrandAutocomplete';
 import './admin.css';
 
 export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
@@ -307,11 +308,9 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
               </div>
               <div className="field">
                 <label>Brand Name</label>
-                <input
-                  type="text"
-                  className="input"
+                <BrandAutocomplete
                   value={newMed.brandName}
-                  onChange={(e) => setNewMed({ ...newMed, brandName: e.target.value.toUpperCase() })}
+                  onChange={(next) => setNewMed({ ...newMed, brandName: next })}
                 />
               </div>
             </div>
@@ -410,11 +409,10 @@ export default function EditStorageBoxPage({ dataVersion, onDataChanged }) {
                     </div>
                     <div className="field">
                       <label>Brand Name</label>
-                      <input
-                        className="input"
+                      <BrandAutocomplete
                         value={draft.brandName || ''}
-                        onChange={(e) =>
-                          handleDraftChange(med.medicineId, 'brandName', e.target.value)
+                        onChange={(next) =>
+                          handleDraftChange(med.medicineId, 'brandName', next)
                         }
                       />
                     </div>

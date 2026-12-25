@@ -14,6 +14,7 @@ import {
 } from '../../services/inventoryService';
 import { compressBoxImage, formatFileSize } from '../../utils/imageCompressor';
 import CombinationAutocomplete from '../../components/CombinationAutocomplete';
+import BrandAutocomplete from '../../components/BrandAutocomplete';
 import './admin.css';
 
 function createEmptyEntry(defaultCategoryId) {
@@ -346,13 +347,11 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
 
               <div className="field">
                 <label>Brand Name</label>
-                <input
-                  type="text"
-                  className="input"
+                <BrandAutocomplete
                   placeholder="e.g., Glenmark"
                   value={entry.brandName}
-                  onChange={(e) =>
-                    updateEntry(entry.localId, 'brandName', e.target.value)
+                  onChange={(next) =>
+                    updateEntry(entry.localId, 'brandName', next)
                   }
                 />
               </div>

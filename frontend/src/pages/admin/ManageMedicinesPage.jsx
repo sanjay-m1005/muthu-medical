@@ -8,6 +8,7 @@ import {
   updateMedicine,
 } from '../../services/inventoryService';
 import CombinationAutocomplete from '../../components/CombinationAutocomplete';
+import BrandAutocomplete from '../../components/BrandAutocomplete';
 import './admin.css';
 
 export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
@@ -234,10 +235,9 @@ export default function ManageMedicinesPage({ dataVersion, onDataChanged }) {
                 </div>
                 <div className="field">
                   <label>Brand Name</label>
-                  <input
-                    className="input"
+                  <BrandAutocomplete
                     value={editing.brandName || ''}
-                    onChange={(e) => setEditing({ ...editing, brandName: e.target.value.toUpperCase() })}
+                    onChange={(next) => setEditing({ ...editing, brandName: next })}
                   />
                 </div>
               </div>

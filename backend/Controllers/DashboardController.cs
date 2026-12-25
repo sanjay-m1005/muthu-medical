@@ -25,6 +25,28 @@ public class DashboardController : ControllerBase
         var totalMedicines = await _db.Medicines.CountAsync();
         var totalBoxes = await _db.StorageBoxes.CountAsync();
 
+        var distinctCombos = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.Combination != "")
+            .Select(m => m.Combination)
+            .ToListAsync();
+        var totalCombinations = distinctCombos
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .Count();
+
+        var distinctBrands = await _db.Medicines
+            .AsNoTracking()
+            .Where(m => m.BrandName != "")
+            .Select(m => m.BrandName)
+            .ToListAsync();
+        var totalBrands = distinctBrands
+            .Select(v => v.Trim().ToUpperInvariant())
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct()
+            .Count();
+
         var categories = await _db.Categories
             .AsNoTracking()
             .OrderBy(c => c.CategoryId)
@@ -36,6 +58,12 @@ public class DashboardController : ControllerBase
             ))
             .ToListAsync();
 
-        return Ok(new DashboardDto(totalMedicines, totalBoxes, categories.Count, categories));
+        return Ok(new DashboardDto(
+            totalMedicines,
+            totalBoxes,
+            categories.Count,
+            categories,
+            totalCombinations,
+            totalBrands));
     }
 }

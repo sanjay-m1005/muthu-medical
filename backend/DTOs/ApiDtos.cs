@@ -24,7 +24,15 @@ public record DashboardDto(
     int TotalMedicines,
     int TotalBoxes,
     int TotalCategories,
-    List<CategoryDto> Categories
+    List<CategoryDto> Categories,
+    int TotalCombinations = 0,
+    int TotalBrands = 0
+);
+
+public record ProductDirectoryItemDto(
+    int MedicineId,
+    string MedicineName,
+    string CategoryName
 );
 
 /* -------- Storage Boxes & Medicines -------- */

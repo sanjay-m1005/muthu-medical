@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage';
 import SearchPage from './pages/SearchPage';
 import SelectedViewPage from './pages/SelectedViewPage';
 import ReferencePage from './pages/ReferencePage';
+import DirectoryPage from './pages/DirectoryPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AddStorageBoxPage from './pages/admin/AddStorageBoxPage';
 import EditStorageBoxPage from './pages/admin/EditStorageBoxPage';
@@ -37,6 +38,9 @@ const PAGE_LABELS = {
   'search-combination': 'Search by Combination',
   'search-purpose': 'Search by Purpose',
   reference: 'Reference Alternatives',
+  'directory-products': 'Total Products (A–Z)',
+  'directory-combinations': 'All Combinations (A–Z)',
+  'directory-brands': 'All Brands (A–Z)',
   selected: 'Selected Products',
   'admin-dashboard': 'Admin Dashboard',
   'admin-add-box': 'Add Storage Box',
@@ -59,6 +63,8 @@ export default function App() {
     totalMedicines: 0,
     totalBoxes: 0,
     totalCategories: 0,
+    totalCombinations: 0,
+    totalBrands: 0,
     categoriesWithCounts: [],
   });
   const [selectedIds, setSelectedIds] = useState(() => getSelectedIds());
@@ -293,6 +299,23 @@ export default function App() {
               siteSettings={siteSettings}
               onSearchSubmit={handleSearchFromDashboard}
               onSelectCategory={handleCategoryFromDashboard}
+              onOpenDirectory={(mode) => navigate(`directory-${mode}`)}
+            />
+          )}
+
+          {(activePage === 'directory-products' ||
+            activePage === 'directory-combinations' ||
+            activePage === 'directory-brands') && (
+            <DirectoryPage
+              mode={
+                activePage === 'directory-combinations'
+                  ? 'combinations'
+                  : activePage === 'directory-brands'
+                    ? 'brands'
+                    : 'products'
+              }
+              dataVersion={dataVersion}
+              onBack={() => navigate('dashboard')}
             />
           )}
 

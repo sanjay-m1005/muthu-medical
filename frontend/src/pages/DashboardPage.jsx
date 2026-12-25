@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Search, Package, Pill, Tags } from 'lucide-react';
+import { Search, Pill, FlaskConical, Building2 } from 'lucide-react';
 import muruganImg from '../assets/murugan.jpg';
 import { resolveImageUrl } from '../services/inventoryService';
 import { getCategoryStyle } from '../utils/categoryColors';
 import './DashboardPage.css';
 
-export default function DashboardPage({ stats, siteSettings, onSearchSubmit, onSelectCategory }) {
+export default function DashboardPage({
+  stats,
+  siteSettings,
+  onSearchSubmit,
+  onSelectCategory,
+  onOpenDirectory,
+}) {
   const [query, setQuery] = useState('');
   const shopName = siteSettings?.shopName || 'MUTHU MEDICAL';
   const logoSrc = siteSettings?.logoImagePath
@@ -56,37 +62,52 @@ export default function DashboardPage({ stats, siteSettings, onSearchSubmit, onS
         </form>
       </section>
 
-      {/* Summary Counts Only (no individual medicine names on dashboard) */}
+      {/* Summary Counts (clickable A–Z lists) */}
       <section className="stats-grid" aria-label="Inventory summary">
-        <div className="stat-card">
+        <button
+          type="button"
+          className="stat-card stat-card-btn"
+          onClick={() => onOpenDirectory('products')}
+          title="View all products A–Z"
+        >
           <div className="stat-icon">
             <Pill size={24} />
           </div>
-          <div>
+          <div style={{ textAlign: 'left' }}>
             <div className="stat-value">{stats.totalMedicines}</div>
-            <div className="stat-label">Total Products / Medicines</div>
+            <div className="stat-label">Total Products</div>
           </div>
-        </div>
+        </button>
 
-        <div className="stat-card">
+        <button
+          type="button"
+          className="stat-card stat-card-btn"
+          onClick={() => onOpenDirectory('combinations')}
+          title="View all unique combinations A–Z"
+        >
           <div className="stat-icon green">
-            <Package size={24} />
+            <FlaskConical size={24} />
           </div>
-          <div>
-            <div className="stat-value">{stats.totalBoxes}</div>
-            <div className="stat-label">Total Storage Boxes</div>
+          <div style={{ textAlign: 'left' }}>
+            <div className="stat-value">{stats.totalCombinations ?? 0}</div>
+            <div className="stat-label">All Combinations</div>
           </div>
-        </div>
+        </button>
 
-        <div className="stat-card">
+        <button
+          type="button"
+          className="stat-card stat-card-btn"
+          onClick={() => onOpenDirectory('brands')}
+          title="View all unique brands A–Z"
+        >
           <div className="stat-icon blue">
-            <Tags size={24} />
+            <Building2 size={24} />
           </div>
-          <div>
-            <div className="stat-value">{stats.totalCategories}</div>
-            <div className="stat-label">Product Categories</div>
+          <div style={{ textAlign: 'left' }}>
+            <div className="stat-value">{stats.totalBrands ?? 0}</div>
+            <div className="stat-label">All Brands</div>
           </div>
-        </div>
+        </button>
       </section>
 
       {/* 17 Product Category Cards */}
