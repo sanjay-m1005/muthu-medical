@@ -462,6 +462,26 @@ export function saveSelectedIds(ids) {
   localStorage.setItem(TOKEN_KEYS.selected, JSON.stringify(ids));
 }
 
+const SELECTED_QTY_KEY = 'mm_selected_qty_v1';
+
+export function getSelectedQuantities() {
+  try {
+    const raw = localStorage.getItem(SELECTED_QTY_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveSelectedQuantities(map) {
+  try {
+    localStorage.setItem(SELECTED_QTY_KEY, JSON.stringify(map || {}));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 /* ---------------- CHATBOT (LIVE SQL SERVER INVENTORY) ---------------- */
 export async function queryAssistant(message) {
   return apiFetch('/api/assistant/query', {

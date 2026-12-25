@@ -357,7 +357,7 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
               </div>
             </div>
 
-            <div className="form-grid-3">
+            <div className="form-grid-2">
               <div className="field">
                 <label>Combination / Composition</label>
                 <CombinationAutocomplete
@@ -378,19 +378,6 @@ export default function AddStorageBoxPage({ dataVersion, onDataChanged }) {
                   value={entry.purpose}
                   onChange={(e) =>
                     updateEntry(entry.localId, 'purpose', e.target.value)
-                  }
-                />
-              </div>
-
-              <div className="field">
-                <label>Quantity (optional)</label>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="e.g., 15 strips"
-                  value={entry.quantity}
-                  onChange={(e) =>
-                    updateEntry(entry.localId, 'quantity', e.target.value)
                   }
                 />
               </div>

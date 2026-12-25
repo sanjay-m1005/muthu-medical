@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Trash2, X, Search } from 'lucide-react';
-import { fetchMedicinesByIds, resolveImageUrl } from '../services/inventoryService';
+import {
+  fetchMedicinesByIds,
+  getSelectedQuantities,
+  resolveImageUrl,
+  saveSelectedQuantities,
+} from '../services/inventoryService';
 import { getCategoryStyle } from '../utils/categoryColors';
 import MedicineDetailsModal from '../components/MedicineDetailsModal';
 import BoxImagePreviewModal from '../components/BoxImagePreviewModal';
@@ -15,7 +20,32 @@ export default function SelectedViewPage({
   onGoToSearch,
 }) {
   const [selectedMedicines, setSelectedMedicines] = useState([]);
+  const [quantities, setQuantities] = useState(() => getSelectedQuantities());
   const [loading, setLoading] = useState(false);
+
+  function handleQtyChange(medicineId, val) {
+    setQuantities((prev) => {
+      const next = { ...prev, [medicineId]: val };
+      saveSelectedQuantities(next);
+      return next;
+    });
+  }
+
+  function handleRemoveWithQty(medicineId) {
+    setQuantities((prev) => {
+      const next = { ...prev };
+      delete next[medicineId];
+      saveSelectedQuantities(next);
+      return next;
+    });
+    onRemoveOne(medicineId);
+  }
+
+  function handleClearAllWithQty() {
+    setQuantities({});
+    saveSelectedQuantities({});
+    onClearAll();
+  }
   const [detailsItem, setDetailsItem] = useState(null);
   const [previewItem, setPreviewItem] = useState(null);
 
@@ -77,7 +107,7 @@ export default function SelectedViewPage({
             <button
               type="button"
               className="btn btn-danger"
-              onClick={onClearAll}
+              onClick={handleClearAllWithQty}
             >
               <Trash2 size={17} />
               <span>Clear All Selections</span>
@@ -130,7 +160,7 @@ export default function SelectedViewPage({
                   className="selected-remove-btn"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onRemoveOne(item.medicineId);
+                    handleRemoveWithQty(item.medicineId);
                   }}
                   aria-label={`Remove ${item.medicineName}`}
                   title={`Remove ${item.medicineName}`}
@@ -149,6 +179,26 @@ export default function SelectedViewPage({
                 <div className="selected-caption" style={{ background: catStyle.bg }}>
                   <div className="selected-med-name">{item.medicineName}</div>
                   <div className="selected-box-name">BOX: {item.boxName}</div>
+                  <div
+                    className="selected-qty-row"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <label
+                      htmlFor={`selected-qty-${item.medicineId}`}
+                      className="selected-qty-label"
+                    >
+                      Qty:
+                    </label>
+                    <input
+                      id={`selected-qty-${item.medicineId}`}
+                      type="text"
+                      className="selected-qty-input"
+                      placeholder="e.g. 2 strips"
+                      value={quantities[item.medicineId] || ''}
+                      onChange={(e) => handleQtyChange(item.medicineId, e.target.value)}
+                    />
+                  </div>
                 </div>
               </article>
             );

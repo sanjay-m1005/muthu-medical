@@ -967,40 +967,40 @@ export default function SearchPage({
                 </div>
 
                 <div className="result-footer">
-                  <span style={{ fontSize: '0.84rem', color: 'var(--primary-dark)', fontWeight: 700 }}>
-                    Click for Box Photo &amp; Details
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    {onOpenReference && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title={
-                          item.combination
-                            ? `Find alternatives matching ${item.combination}`
-                            : 'No combination saved for reference'
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenReference(item);
-                        }}
-                      >
-                        <ArrowRightLeft size={14} />
-                        <span>Refer</span>
-                      </button>
-                    )}
+                  {onOpenReference ? (
                     <button
                       type="button"
-                      className={`btn btn-sm ${isSelected ? 'btn-accent' : 'btn-secondary'}`}
+                      className="btn btn-secondary btn-sm"
+                      title={
+                        item.combination
+                          ? `Find alternatives matching ${item.combination}`
+                          : 'No combination saved for reference'
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleSelect(item.medicineId);
+                        onOpenReference(item);
                       }}
                     >
-                      {isSelected ? <Check size={15} /> : <Plus size={15} />}
-                      <span>{isSelected ? 'Selected' : 'Select'}</span>
+                      <ArrowRightLeft size={14} />
+                      <span>Refer</span>
                     </button>
-                  </div>
+                  ) : (
+                    <span style={{ fontSize: '0.84rem', color: 'var(--primary-dark)', fontWeight: 700 }}>
+                      Click for Details
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${isSelected ? 'btn-accent' : 'btn-secondary'}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleSelect(item.medicineId);
+                    }}
+                  >
+                    {isSelected ? <Check size={15} /> : <Plus size={15} />}
+                    <span>{isSelected ? 'Selected' : 'Select'}</span>
+                  </button>
                 </div>
               </article>
             );
